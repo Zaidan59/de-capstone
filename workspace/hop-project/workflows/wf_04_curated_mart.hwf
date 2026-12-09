@@ -1,0 +1,317 @@
+<?xml version='1.0' encoding='utf-8'?>
+<workflow>
+  <name>wf_04_curated_mart</name>
+  <name_sync_with_filename>Y</name_sync_with_filename>
+  <description>Sequential Star Schema Dimension Upserts (InsertUpdate), Fact Load (TableOutput) &amp; Final Reconciliation</description>
+  <extended_description />
+  <workflow_version>1.2</workflow_version>
+  <parameters />
+  <actions>
+    <action>
+      <repeat>N</repeat>
+      <schedulerType>0</schedulerType>
+      <intervalSeconds>0</intervalSeconds>
+      <intervalMinutes>60</intervalMinutes>
+      <DayOfMonth>1</DayOfMonth>
+      <weekDay>1</weekDay>
+      <minutes>0</minutes>
+      <hour>12</hour>
+      <doNotWaitOnFirstExecution>N</doNotWaitOnFirstExecution>
+      <name>Start</name>
+      <description />
+      <type>SPECIAL</type>
+      <attributes />
+      <xloc>80</xloc>
+      <yloc>128</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/curated/pl_load_dim_commodity.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Dim Commodity</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>320</xloc>
+      <yloc>128</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/curated/pl_load_dim_region_corridor.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Dim Region Corridor</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>580</xloc>
+      <yloc>128</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/curated/pl_load_dim_date_hbkn.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Dim Date HBKN</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>840</xloc>
+      <yloc>128</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/curated/pl_load_dim_regulation_het.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Dim Regulation HET</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>1100</xloc>
+      <yloc>128</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/curated/pl_load_dim_macro_logistics.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Dim Macro Logistics</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>1100</xloc>
+      <yloc>288</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/curated/pl_load_fact_food_supply.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Fact Food Supply</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>840</xloc>
+      <yloc>288</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/dq/pl_dq_reconcile_stg_curated.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Reconcile Stg-&gt;Curated</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>580</xloc>
+      <yloc>288</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <name>Success</name>
+      <description />
+      <type>SUCCESS</type>
+      <attributes />
+      <xloc>320</xloc>
+      <yloc>288</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+  </actions>
+  <hops>
+    <hop>
+      <from>Start</from>
+      <to>Dim Commodity</to>
+      <evaluation>Y</evaluation>
+      <unconditional>Y</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Dim Commodity</from>
+      <to>Dim Region Corridor</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Dim Region Corridor</from>
+      <to>Dim Date HBKN</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Dim Date HBKN</from>
+      <to>Dim Regulation HET</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Dim Regulation HET</from>
+      <to>Dim Macro Logistics</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Dim Macro Logistics</from>
+      <to>Fact Food Supply</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Fact Food Supply</from>
+      <to>Reconcile Stg-&gt;Curated</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Reconcile Stg-&gt;Curated</from>
+      <to>Success</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+  </hops>
+  <notepads>
+    <notepad>
+      <note>SUB-WORKFLOW 4: Curated Star Schema (5 Dim InsertUpdate -&gt; Fact TableOutput -&gt; Stg-&gt;Curated Reconcile)</note>
+      <xloc>80</xloc>
+      <yloc>24</yloc>
+      <width>918</width>
+      <heigth>36</heigth>
+      <fontname>Sans</fontname>
+      <fontsize>11</fontsize>
+      <fontbold>Y</fontbold>
+      <fontitalic>N</fontitalic>
+      <fontcolorred>14</fontcolorred>
+      <fontcolorgreen>58</fontcolorgreen>
+      <fontcolorblue>90</fontcolorblue>
+      <backgroundcolorred>201</backgroundcolorred>
+      <backgroundcolorgreen>232</backgroundcolorgreen>
+      <backgroundcolorblue>251</backgroundcolorblue>
+      <bordercolorred>14</bordercolorred>
+      <bordercolorgreen>58</bordercolorgreen>
+      <bordercolorblue>90</bordercolorblue>
+    </notepad>
+  </notepads>
+  <attributes />
+</workflow>

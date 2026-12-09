@@ -5,6 +5,8 @@ from __future__ import annotations
 import csv
 from datetime import datetime, timezone
 from pathlib import Path
+import time
+import requests
 
 DEFAULT_TIMEOUT = 20
 ARCHIVE_START = "2022-01-01"
@@ -82,3 +84,28 @@ def write_csv(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
         writer = csv.DictWriter(fh, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+
+
+def get_with_retry(
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    timeout: int = DEFAULT_TIMEOUT,
+    retries: int = 3,
+    backoff_sec: float = 2.0,
+) -> requests.Response:
+    """Perform HTTP GET with retry and linear backoff on transient/5xx/429 errors."""
+    last_exc: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            resp = requests.get(url, headers=headers, timeout=timeout)
+            if resp.status_code == 429 or resp.status_code >= 500:
+                resp.raise_for_status()
+            resp.raise_for_status()
+            return resp
+        except requests.RequestException as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(backoff_sec * attempt)
+    assert last_exc is not None
+    raise last_exc

@@ -1,0 +1,527 @@
+<?xml version='1.0' encoding='utf-8'?>
+<workflow>
+  <name>wf_01_ingest_raw_batch</name>
+  <name_sync_with_filename>Y</name_sync_with_filename>
+  <description>Sequential Ingestion of 13 Batch, Reference &amp; MySQL Sources into raw.*</description>
+  <extended_description />
+  <workflow_version>1.2</workflow_version>
+  <parameters />
+  <actions>
+    <action>
+      <repeat>N</repeat>
+      <schedulerType>0</schedulerType>
+      <intervalSeconds>0</intervalSeconds>
+      <intervalMinutes>60</intervalMinutes>
+      <DayOfMonth>1</DayOfMonth>
+      <weekDay>1</weekDay>
+      <minutes>0</minutes>
+      <hour>12</hour>
+      <doNotWaitOnFirstExecution>N</doNotWaitOnFirstExecution>
+      <name>Start</name>
+      <description />
+      <type>SPECIAL</type>
+      <attributes />
+      <xloc>80</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_ref_bbm.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Ref BBM</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>320</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_ref_het.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Ref HET</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>600</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_ref_corridor.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Ref Corridor</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>880</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_openmeteo_archive.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>OpenMeteo Archive</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>1160</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_fx.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>FX USD/IDR</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>1160</xloc>
+      <yloc>256</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_hbkn.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>HBKN Calendar</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>880</xloc>
+      <yloc>256</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_info_pangan_jkt.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>InfoPangan JKT</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>600</xloc>
+      <yloc>256</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_dki_komponen.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>DKI Komponen</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>320</xloc>
+      <yloc>256</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_pihps_mysql.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>PIHPS MySQL</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>80</xloc>
+      <yloc>256</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_pihps_produsen_beras.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Produsen Beras</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>80</xloc>
+      <yloc>400</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_pihps_produsen_cabai_merah.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Produsen Cabai Merah</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>360</xloc>
+      <yloc>400</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_pihps_produsen_cabai_rawit.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Produsen Cabai Rawit</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>640</xloc>
+      <yloc>400</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_pihps_produsen_bawang_merah.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Produsen Bawang Merah</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>920</xloc>
+      <yloc>400</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <name>Success</name>
+      <description />
+      <type>SUCCESS</type>
+      <attributes />
+      <xloc>1160</xloc>
+      <yloc>400</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+  </actions>
+  <hops>
+    <hop>
+      <from>Start</from>
+      <to>Ref BBM</to>
+      <evaluation>Y</evaluation>
+      <unconditional>Y</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ref BBM</from>
+      <to>Ref HET</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ref HET</from>
+      <to>Ref Corridor</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ref Corridor</from>
+      <to>OpenMeteo Archive</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>OpenMeteo Archive</from>
+      <to>FX USD/IDR</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>FX USD/IDR</from>
+      <to>HBKN Calendar</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>HBKN Calendar</from>
+      <to>InfoPangan JKT</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>InfoPangan JKT</from>
+      <to>DKI Komponen</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>DKI Komponen</from>
+      <to>PIHPS MySQL</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>PIHPS MySQL</from>
+      <to>Produsen Beras</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Produsen Beras</from>
+      <to>Produsen Cabai Merah</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Produsen Cabai Merah</from>
+      <to>Produsen Cabai Rawit</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Produsen Cabai Rawit</from>
+      <to>Produsen Bawang Merah</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Produsen Bawang Merah</from>
+      <to>Success</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+  </hops>
+  <notepads>
+    <notepad>
+      <note>SUB-WORKFLOW 1: Sequential RAW Batch Ingestion (Reference CSV, Weather Archive, FX, HBKN, DKI, PIHPS)</note>
+      <xloc>80</xloc>
+      <yloc>24</yloc>
+      <width>909</width>
+      <heigth>36</heigth>
+      <fontname>Sans</fontname>
+      <fontsize>11</fontsize>
+      <fontbold>Y</fontbold>
+      <fontitalic>N</fontitalic>
+      <fontcolorred>14</fontcolorred>
+      <fontcolorgreen>58</fontcolorgreen>
+      <fontcolorblue>90</fontcolorblue>
+      <backgroundcolorred>201</backgroundcolorred>
+      <backgroundcolorgreen>232</backgroundcolorgreen>
+      <backgroundcolorblue>251</backgroundcolorblue>
+      <bordercolorred>14</bordercolorred>
+      <bordercolorgreen>58</bordercolorgreen>
+      <bordercolorblue>90</bordercolorblue>
+    </notepad>
+  </notepads>
+  <attributes />
+</workflow>

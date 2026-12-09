@@ -6,13 +6,13 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import sys
-import requests
 
 from open_source_common import (
     ARCHIVE_END,
     ARCHIVE_START,
     DEFAULT_TIMEOUT,
     REGIONS,
+    get_with_retry,
     resolve_data_dir,
     utc_now_iso,
     write_csv,
@@ -37,8 +37,7 @@ def fetch_openmeteo(data_dir: Path, refresh_existing: bool = False) -> None:
             "&daily=temperature_2m_max,precipitation_sum,rain_sum"
             "&timezone=Asia%2FJakarta&format=csv"
         )
-        resp = requests.get(url, timeout=DEFAULT_TIMEOUT)
-        resp.raise_for_status()
+        resp = get_with_retry(url, timeout=DEFAULT_TIMEOUT)
         target.write_text(resp.text, encoding="utf-8")
         data_rows = max(0, len(resp.text.strip().splitlines()) - 4)
         print(f"[SRC-05..07] Saved ERA5 archive {target.name}: {data_rows} daily rows")
@@ -51,8 +50,7 @@ def fetch_openmeteo(data_dir: Path, refresh_existing: bool = False) -> None:
             "&daily=temperature_2m_max,precipitation_sum,rain_sum"
             "&past_days=7&forecast_days=3&timezone=Asia%2FJakarta"
         )
-        resp = requests.get(url, timeout=DEFAULT_TIMEOUT)
-        resp.raise_for_status()
+        resp = get_with_retry(url, timeout=DEFAULT_TIMEOUT)
         daily = resp.json()["daily"]
         for d, tmax, precip, rain in zip(
             daily["time"],

@@ -1,0 +1,453 @@
+<?xml version='1.0' encoding='utf-8'?>
+<workflow>
+  <name>wf_00_ingest_live_weather</name>
+  <name_sync_with_filename>Y</name_sync_with_filename>
+  <description>Ingest Live BMKG &amp; Open-Meteo APIs with Tier-1 Snapshot &amp; Tier-2 CSV Fallback</description>
+  <extended_description />
+  <workflow_version>1.2</workflow_version>
+  <parameters>
+    <parameter>
+      <name>SIMULATE_BMKG_FAIL</name>
+      <description>Set Y to simulate BMKG outage</description>
+      <default_value>N</default_value>
+    </parameter>
+    <parameter>
+      <name>SIMULATE_OPENMETEO_FAIL</name>
+      <description>Set Y to simulate Open-Meteo Live outage</description>
+      <default_value>N</default_value>
+    </parameter>
+  </parameters>
+  <actions>
+    <action>
+      <repeat>N</repeat>
+      <schedulerType>0</schedulerType>
+      <intervalSeconds>0</intervalSeconds>
+      <intervalMinutes>60</intervalMinutes>
+      <DayOfMonth>1</DayOfMonth>
+      <weekDay>1</weekDay>
+      <minutes>0</minutes>
+      <hour>12</hour>
+      <doNotWaitOnFirstExecution>N</doNotWaitOnFirstExecution>
+      <name>Start</name>
+      <description />
+      <type>SPECIAL</type>
+      <attributes />
+      <xloc>80</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <sql>SELECT 1 / (CASE WHEN '${SIMULATE_BMKG_FAIL}' = 'Y' THEN 0 ELSE 1 END);</sql>
+      <connection>lab-postgres</connection>
+      <useVariableSubstitution>Y</useVariableSubstitution>
+      <sqlfromfile>N</sqlfromfile>
+      <sqlfilename />
+      <sqlfilename_encoding />
+      <sendOneStatement>N</sendOneStatement>
+      <name>BMKG API Gate</name>
+      <description />
+      <type>SQL</type>
+      <attributes />
+      <xloc>320</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_bmkg.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>BMKG Live API</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>580</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <sql>TRUNCATE raw.bmkg_forecast;
+INSERT INTO raw.bmkg_forecast SELECT * FROM ops.last_good_bmkg_forecast;
+INSERT INTO ops.run_manifest (
+  run_id, workflow_name, step_name, source_or_target, rows_in, rows_accepted,
+  status, fallback_used, error_message, started_at, completed_at, duration_ms
+)
+SELECT (SELECT MAX(run_id) FROM ops.pipeline_runs WHERE pipeline_name = 'wf_main_etl' AND status = 'RUNNING'),
+       'wf_main_etl', '01_ingest_bmkg_fallback', 'raw.bmkg_forecast',
+       COUNT(*), COUNT(*), 'RECOVERED_FALLBACK', TRUE,
+       'Live BMKG API failed after 3 retries; restored last verified snapshot',
+       now(), now(), 0
+FROM raw.bmkg_forecast
+HAVING COUNT(*) &gt; 0;
+SELECT 1 / CASE WHEN (SELECT COUNT(*) FROM raw.bmkg_forecast) &gt; 0 THEN 1 ELSE 0 END;</sql>
+      <connection>lab-postgres</connection>
+      <useVariableSubstitution>N</useVariableSubstitution>
+      <sqlfromfile>N</sqlfromfile>
+      <sqlfilename />
+      <sqlfilename_encoding />
+      <sendOneStatement>N</sendOneStatement>
+      <name>BMKG Snapshot</name>
+      <description />
+      <type>SQL</type>
+      <attributes />
+      <xloc>450</xloc>
+      <yloc>256</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_fallback_bmkg_csv.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>BMKG CSV Fallback</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>450</xloc>
+      <yloc>400</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <sql>INSERT INTO ops.run_manifest (
+  run_id, workflow_name, step_name, source_or_target, rows_in, rows_accepted,
+  status, fallback_used, error_message, started_at, completed_at, duration_ms
+)
+SELECT (SELECT MAX(run_id) FROM ops.pipeline_runs WHERE pipeline_name = 'wf_main_etl' AND status = 'RUNNING'),
+       'wf_main_etl', '01_ingest_bmkg_csv_fallback', 'raw.bmkg_forecast',
+       COUNT(*), COUNT(*), 'RECOVERED_CSV_FALLBACK', TRUE,
+       'Cold-start BMKG API failure; restored from local snapshot bmkg_station_ref.csv',
+       now(), now(), 0
+FROM raw.bmkg_forecast;</sql>
+      <connection>lab-postgres</connection>
+      <useVariableSubstitution>N</useVariableSubstitution>
+      <sqlfromfile>N</sqlfromfile>
+      <sqlfilename />
+      <sqlfilename_encoding />
+      <sendOneStatement>N</sendOneStatement>
+      <name>Log BMKG CSV</name>
+      <description />
+      <type>SQL</type>
+      <attributes />
+      <xloc>710</xloc>
+      <yloc>400</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <sql>SELECT 1 / (CASE WHEN '${SIMULATE_OPENMETEO_FAIL}' = 'Y' THEN 0 ELSE 1 END);</sql>
+      <connection>lab-postgres</connection>
+      <useVariableSubstitution>Y</useVariableSubstitution>
+      <sqlfromfile>N</sqlfromfile>
+      <sqlfilename />
+      <sqlfilename_encoding />
+      <sendOneStatement>N</sendOneStatement>
+      <name>OpenMeteo Gate</name>
+      <description />
+      <type>SQL</type>
+      <attributes />
+      <xloc>920</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_ingest_openmeteo_live.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>OpenMeteo Live API</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>1180</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <sql>TRUNCATE raw.openmeteo_live;
+INSERT INTO raw.openmeteo_live SELECT * FROM ops.last_good_openmeteo_live;
+INSERT INTO ops.run_manifest (
+  run_id, workflow_name, step_name, source_or_target, rows_in, rows_accepted,
+  status, fallback_used, error_message, started_at, completed_at, duration_ms
+)
+SELECT (SELECT MAX(run_id) FROM ops.pipeline_runs WHERE pipeline_name = 'wf_main_etl' AND status = 'RUNNING'),
+       'wf_main_etl', '02_ingest_openmeteo_live_fallback', 'raw.openmeteo_live',
+       COUNT(*), COUNT(*), 'RECOVERED_FALLBACK', TRUE,
+       'Live Open-Meteo API failed after 3 retries; restored last verified snapshot',
+       now(), now(), 0
+FROM raw.openmeteo_live
+HAVING COUNT(*) &gt; 0;
+SELECT 1 / CASE WHEN (SELECT COUNT(*) FROM raw.openmeteo_live) &gt; 0 THEN 1 ELSE 0 END;</sql>
+      <connection>lab-postgres</connection>
+      <useVariableSubstitution>N</useVariableSubstitution>
+      <sqlfromfile>N</sqlfromfile>
+      <sqlfilename />
+      <sqlfilename_encoding />
+      <sendOneStatement>N</sendOneStatement>
+      <name>OpenMeteo Snapshot</name>
+      <description />
+      <type>SQL</type>
+      <attributes />
+      <xloc>1050</xloc>
+      <yloc>256</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/raw/pl_fallback_openmeteo_csv.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile />
+      <logext />
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>OpenMeteo CSV Fallback</name>
+      <description />
+      <type>PIPELINE</type>
+      <attributes />
+      <xloc>1050</xloc>
+      <yloc>400</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <sql>INSERT INTO ops.run_manifest (
+  run_id, workflow_name, step_name, source_or_target, rows_in, rows_accepted,
+  status, fallback_used, error_message, started_at, completed_at, duration_ms
+)
+SELECT (SELECT MAX(run_id) FROM ops.pipeline_runs WHERE pipeline_name = 'wf_main_etl' AND status = 'RUNNING'),
+       'wf_main_etl', '02_ingest_openmeteo_csv_fallback', 'raw.openmeteo_live',
+       COUNT(*), COUNT(*), 'RECOVERED_CSV_FALLBACK', TRUE,
+       'Cold-start Open-Meteo API failure; restored from local snapshot openmeteo_live_latest.csv',
+       now(), now(), 0
+FROM raw.openmeteo_live;</sql>
+      <connection>lab-postgres</connection>
+      <useVariableSubstitution>N</useVariableSubstitution>
+      <sqlfromfile>N</sqlfromfile>
+      <sqlfilename />
+      <sqlfilename_encoding />
+      <sendOneStatement>N</sendOneStatement>
+      <name>Log OpenMeteo CSV</name>
+      <description />
+      <type>SQL</type>
+      <attributes />
+      <xloc>1310</xloc>
+      <yloc>400</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+    <action>
+      <name>Success</name>
+      <description />
+      <type>SUCCESS</type>
+      <attributes />
+      <xloc>1440</xloc>
+      <yloc>112</yloc>
+      <parallel>N</parallel>
+      <attributes_hac />
+    </action>
+  </actions>
+  <hops>
+    <hop>
+      <from>Start</from>
+      <to>BMKG API Gate</to>
+      <evaluation>Y</evaluation>
+      <unconditional>Y</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>BMKG API Gate</from>
+      <to>BMKG Live API</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>BMKG API Gate</from>
+      <to>BMKG Snapshot</to>
+      <evaluation>N</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>BMKG Live API</from>
+      <to>OpenMeteo Gate</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>BMKG Live API</from>
+      <to>BMKG Snapshot</to>
+      <evaluation>N</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>BMKG Snapshot</from>
+      <to>OpenMeteo Gate</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>BMKG Snapshot</from>
+      <to>BMKG CSV Fallback</to>
+      <evaluation>N</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>BMKG CSV Fallback</from>
+      <to>Log BMKG CSV</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Log BMKG CSV</from>
+      <to>OpenMeteo Gate</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>OpenMeteo Gate</from>
+      <to>OpenMeteo Live API</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>OpenMeteo Gate</from>
+      <to>OpenMeteo Snapshot</to>
+      <evaluation>N</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>OpenMeteo Live API</from>
+      <to>Success</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>OpenMeteo Live API</from>
+      <to>OpenMeteo Snapshot</to>
+      <evaluation>N</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>OpenMeteo Snapshot</from>
+      <to>Success</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>OpenMeteo Snapshot</from>
+      <to>OpenMeteo CSV Fallback</to>
+      <evaluation>N</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>OpenMeteo CSV Fallback</from>
+      <to>Log OpenMeteo CSV</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Log OpenMeteo CSV</from>
+      <to>Success</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+  </hops>
+  <notepads>
+    <notepad>
+      <note>SUB-WORKFLOW 0: Live Weather APIs (BMKG &amp; Open-Meteo) with 2-Tier Fallback Recovery</note>
+      <xloc>80</xloc>
+      <yloc>24</yloc>
+      <width>747</width>
+      <heigth>36</heigth>
+      <fontname>Sans</fontname>
+      <fontsize>11</fontsize>
+      <fontbold>Y</fontbold>
+      <fontitalic>N</fontitalic>
+      <fontcolorred>14</fontcolorred>
+      <fontcolorgreen>58</fontcolorgreen>
+      <fontcolorblue>90</fontcolorblue>
+      <backgroundcolorred>201</backgroundcolorred>
+      <backgroundcolorgreen>232</backgroundcolorgreen>
+      <backgroundcolorblue>251</backgroundcolorblue>
+      <bordercolorred>14</bordercolorred>
+      <bordercolorgreen>58</bordercolorgreen>
+      <bordercolorblue>90</bordercolorblue>
+    </notepad>
+  </notepads>
+  <attributes />
+</workflow>

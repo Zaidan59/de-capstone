@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>pl_dq_reconcile_stg_curated</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <description>Compute stg-&gt;curated independent reconciliation and append to dq.reconciliation_log</description>
+    <extended_description/>
+    <pipeline_version/>
+    <pipeline_type>Normal</pipeline_type>
+    <parameters/>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <created_user>-</created_user>
+    <created_date>2026/12/09 14:20:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/12/09 14:20:00.000</modified_date>
+  </info>
+  <notepads/>
+  <order>
+    <hop>
+      <from>Compute Staging-to-Curated Reconciliation</from>
+      <to>Write dq.reconciliation_log</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Compute Staging-to-Curated Reconciliation</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>lab-postgres</connection>
+    <execute_each_row>N</execute_each_row>
+    <limit>0</limit>
+    <sql>WITH run_ctx AS (
+  SELECT COALESCE(
+    (SELECT MAX(run_id)::text FROM ops.pipeline_runs WHERE pipeline_name = 'wf_main_etl' AND status = 'RUNNING'),
+    to_char(now(), 'YYYYMMDD_HH24MISS')
+  ) AS rid
+),
+expected AS (
+  SELECT COUNT(*) AS exp_cnt,
+         ROUND(COALESCE(SUM(jp.price_rp), 0), 2) AS exp_sum_jkt
+  FROM (
+    SELECT DISTINCT d.full_date, rc.corridor_id, rc.commodity_code
+    FROM curated.dim_date_hbkn d
+    CROSS JOIN curated.dim_region_corridor rc
+    WHERE EXISTS (SELECT 1 FROM stg.food_prices_daily f WHERE f.price_date = d.full_date AND f.province_code = 'DKI_JAKARTA')
+       OR EXISTS (SELECT 1 FROM stg.weather_daily w WHERE w.weather_date = d.full_date)
+  ) x
+  LEFT JOIN stg.food_prices_daily jp
+    ON jp.price_date = x.full_date
+   AND jp.commodity_code = x.commodity_code
+   AND jp.province_code = 'DKI_JAKARTA'
+   AND jp.market_tier = 'tradisional'
+),
+actual AS (
+  SELECT COUNT(*) AS act_cnt,
+         ROUND(COALESCE(SUM(jkt_tradisional_price_rp), 0), 2) AS sum_jkt
+  FROM curated.fact_food_supply_daily
+)
+SELECT (SELECT rid FROM run_ctx) AS run_id,
+       'stg-&gt;curated' AS layer_pair,
+       'stg.food_prices_daily x dim_region_corridor' AS source_table,
+       'curated.fact_food_supply_daily' AS target_table,
+       e.exp_cnt AS rows_in,
+       a.act_cnt AS rows_accepted,
+       0::bigint AS rows_quarantined,
+       0::bigint AS rows_filtered,
+       (e.exp_cnt - a.act_cnt) AS delta_rows,
+       e.exp_sum_jkt AS raw_measure_sum,
+       a.sum_jkt AS target_measure_sum,
+       (e.exp_sum_jkt - a.sum_jkt) AS measure_delta,
+       CASE
+         WHEN (e.exp_cnt - a.act_cnt) = 0
+          AND ABS(e.exp_sum_jkt - a.sum_jkt) &lt; 1.0
+          AND a.act_cnt &gt; 0
+         THEN 'PASS' ELSE 'FAIL'
+       END AS status
+FROM expected e, actual a</sql>
+    <variables_active>N</variables_active>
+    <attributes/>
+    <GUI><xloc>144</xloc><yloc>112</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Write dq.reconciliation_log</name>
+    <type>TableOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <commit>100</commit>
+    <connection>lab-postgres</connection>
+    <fields>
+      <field><column_name>run_id</column_name><stream_name>run_id</stream_name></field>
+      <field><column_name>layer_pair</column_name><stream_name>layer_pair</stream_name></field>
+      <field><column_name>source_table</column_name><stream_name>source_table</stream_name></field>
+      <field><column_name>target_table</column_name><stream_name>target_table</stream_name></field>
+      <field><column_name>rows_in</column_name><stream_name>rows_in</stream_name></field>
+      <field><column_name>rows_accepted</column_name><stream_name>rows_accepted</stream_name></field>
+      <field><column_name>rows_quarantined</column_name><stream_name>rows_quarantined</stream_name></field>
+      <field><column_name>rows_filtered</column_name><stream_name>rows_filtered</stream_name></field>
+      <field><column_name>delta_rows</column_name><stream_name>delta_rows</stream_name></field>
+      <field><column_name>raw_measure_sum</column_name><stream_name>raw_measure_sum</stream_name></field>
+      <field><column_name>target_measure_sum</column_name><stream_name>target_measure_sum</stream_name></field>
+      <field><column_name>measure_delta</column_name><stream_name>measure_delta</stream_name></field>
+      <field><column_name>status</column_name><stream_name>status</stream_name></field>
+    </fields>
+    <ignore_errors>N</ignore_errors>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <return_keys>N</return_keys>
+    <specify_fields>Y</specify_fields>
+    <schema>dq</schema>
+    <table>reconciliation_log</table>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_in_table>Y</tablename_in_table>
+    <truncate>N</truncate>
+    <use_batch>Y</use_batch>
+    <attributes/>
+    <GUI><xloc>448</xloc><yloc>112</yloc></GUI>
+  </transform>
+  <transform_error_handling/>
+  <attributes/>
+</pipeline>
