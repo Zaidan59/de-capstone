@@ -217,7 +217,7 @@ Berikut adalah hasil profiling dan pengujian integritas langsung terhadap datase
 ---
 
 ### 3.8. Tabel Jembatan Koridor Pasokan (`curated.bridge_supply_corridor`)
-- **Tabel Sumber:** `workspace/data/ref_supply_corridor.csv` (`SRC-12`, sudah tersedia fisik di workspace dan ter-ingest ke `raw.ref_supply_corridor` via `pl_ingest_references.hpl`).
+- **Tabel Sumber:** `workspace/data/ref_supply_corridor.csv` (`SRC-12`, sudah tersedia fisik di workspace dan ter-ingest ke `raw.ref_supply_corridor` via `pl_ingest_ref_corridor.hpl`).
 - **Kandidat Business Key (Primary Natural Key):** `corridor_id` (tipe `VARCHAR(16)`, bernilai `'COR-01'` .. `'COR-09'`).
 - **Kandidat Business Key (Natural Composite Key):** `(commodity_code, region_code, pasar_tujuan)` *(catatan: pada `COR-09` untuk `bawang_putih`, `region_code` bernilai `NULL` karena `origin_unresolved`)*.
 - **Surrogate Key:** `bridge_id` (tipe `INT`, serial).

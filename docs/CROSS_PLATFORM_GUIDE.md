@@ -70,6 +70,8 @@ terhapus saat ekstrak ZIP.
 | Dari CloudBeaver/Hop container ke database PostgreSQL | `postgres` | `5432` |
 | Dari browser PC ke MySQL | `127.0.0.1` | `53306` |
 | Dari CloudBeaver/Hop container ke MySQL | `mysql` | `3306` |
+| Grafana UI (`observability`) dari browser PC | `127.0.0.1` | `3002` |
+| Airflow UI (`orchestration`) dari browser PC | `127.0.0.1` | `8086` |
 | Kafka dari host | `localhost` | `29092` |
 | Kafka dari Flink/Hop container | `kafka` | `9092` |
 
