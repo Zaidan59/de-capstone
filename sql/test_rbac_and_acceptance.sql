@@ -54,7 +54,25 @@ BEGIN
   END;
   IF NOT v_denied THEN RAISE EXCEPTION 'RBAC FAIL: tpid_analyst was able to SELECT ops.run_manifest'; END IF;
 
-  RAISE NOTICE 'RBAC NEGATIVE TESTS PASSED (4/4 denials + 2/2 allowed reads)';
+  -- Negative check 5: tpid_analyst MUST BE DENIED read on semantic.v_dq_reconciliation_latest
+  v_denied := FALSE;
+  BEGIN
+    PERFORM COUNT(*) FROM semantic.v_dq_reconciliation_latest;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := TRUE;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'RBAC FAIL: tpid_analyst was able to SELECT semantic.v_dq_reconciliation_latest'; END IF;
+
+  -- Negative check 6: tpid_analyst MUST BE DENIED read on semantic.v_ops_run_slo
+  v_denied := FALSE;
+  BEGIN
+    PERFORM COUNT(*) FROM semantic.v_ops_run_slo;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := TRUE;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'RBAC FAIL: tpid_analyst was able to SELECT semantic.v_ops_run_slo'; END IF;
+
+  RAISE NOTICE 'RBAC NEGATIVE TESTS PASSED (6/6 denials + 2/2 allowed reads)';
 END $$;
 
 -- =========================================================
