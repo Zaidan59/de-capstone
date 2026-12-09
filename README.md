@@ -1,21 +1,6 @@
 # Capstone Project Data Engineering — GROUP A03
 
 > **Pembangunan Governed Data Mart Multi-Sumber dan Pipeline Hybrid Live-Batch untuk Pemantauan Volatilitas Harga Pangan, Anomali Iklim Sentra Pemasok, dan Peringatan Dini Intervensi Pasar DKI Jakarta**  
-> Mata Kuliah: Data Engineering (S1 Sistem Informasi) — Edisi 2026
-
----
-
-## 👥 Tim Penyusun (GROUP A03)
-
-| NIM | Nama |
-| :--- | :--- |
-| **2410512043** | Muhammad Zaidan |
-| **2410512060** | Fia Dwi Agustina |
-| **2410512074** | Fadjar Malik Fadhilah |
-| **2410512075** | Muhammad Ghalib Rafiqi |
-| **2410512087** | Imam Hermawan Putra |
-
----
 
 ## 🚀 Panduan Mulai Cepat (Linux & Windows)
 
