@@ -13,3 +13,4 @@ warehouse/**
 *.log
 docs
 AGENTS.md
+graphify-out

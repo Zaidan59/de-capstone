@@ -11,10 +11,10 @@ required = [
     'docker/workbench/Dockerfile','docker/airflow/Dockerfile',
     'docker/flink/Dockerfile','docker/spark/Dockerfile',
     'scripts/lab.ps1','scripts/lab.sh','workspace/hop-project/project-config.json',
-    'workspace/hop-project/pipelines/pl_load_sales.hpl',
-    'workspace/hop-project/workflows/wf_load_sales.hwf',
+    'workspace/hop-project/pipelines/curated/pl_load_fact_food_supply.hpl',
+    'workspace/hop-project/workflows/wf_main_etl.hwf',
     'workspace/hop-project/metadata/rdbms/lab-postgres.json',
-    'workspace/data/ocs_assets_synthetic.csv',
+    'workspace/data/ref_supply_corridor.csv',
 ]
 for rel in required:
     assert (ROOT/rel).is_file(),f'Missing {rel}'
