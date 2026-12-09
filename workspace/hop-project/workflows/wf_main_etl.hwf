@@ -37,7 +37,40 @@
       <attributes_hac/>
     </action>
     <action>
-      <sql>CREATE TABLE IF NOT EXISTS ops.last_good_bmkg_forecast (LIKE raw.bmkg_forecast);
+      <sql>CREATE TABLE IF NOT EXISTS raw.bmkg_forecast (
+  region_key text NOT NULL,
+  region_name text NOT NULL,
+  adm4_code text NOT NULL,
+  kotkab text,
+  kecamatan text,
+  desa text,
+  utc_datetime text,
+  local_datetime text,
+  t_celsius double precision,
+  hu_pct double precision,
+  tp_mm double precision,
+  ws_kmh double precision,
+  wd text,
+  tcc_pct double precision,
+  weather_code integer,
+  weather_desc text,
+  analysis_date text,
+  http_status integer,
+  ingested_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS raw.openmeteo_live (
+  region_key text NOT NULL,
+  region_name text NOT NULL,
+  weather_date text,
+  temperature_2m_max_c double precision,
+  precipitation_sum_mm double precision,
+  rain_sum_mm double precision,
+  http_status integer,
+  ingested_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS ops.last_good_bmkg_forecast (LIKE raw.bmkg_forecast);
 CREATE TABLE IF NOT EXISTS ops.last_good_openmeteo_live (LIKE raw.openmeteo_live);
 
 DELETE FROM ops.last_good_bmkg_forecast WHERE (SELECT COUNT(*) FROM raw.bmkg_forecast) > 0;
@@ -48,11 +81,19 @@ DELETE FROM ops.last_good_openmeteo_live WHERE (SELECT COUNT(*) FROM raw.openmet
 INSERT INTO ops.last_good_openmeteo_live
 SELECT * FROM raw.openmeteo_live WHERE (SELECT COUNT(*) FROM raw.openmeteo_live) > 0;
 
+UPDATE ops.pipeline_runs
+SET status = 'ABORTED', completed_at = now(), message = 'Superseded by new run'
+WHERE pipeline_name = 'wf_main_etl' AND status = 'RUNNING';
+
+INSERT INTO ops.pipeline_runs (pipeline_name, started_at, status, rows_processed, message)
+VALUES ('wf_main_etl', now(), 'RUNNING', 0, 'Workflow started');
+
 INSERT INTO ops.run_manifest (
-  workflow_name, step_name, source_or_target, status, fallback_used, started_at, completed_at, duration_ms
-) VALUES (
-  'wf_main_etl', '00_init_snapshot', 'ops.last_good_*', 'SUCCESS', FALSE, now(), now(), 0
-);</sql>
+  run_id, workflow_name, step_name, source_or_target, status, fallback_used, started_at, completed_at, duration_ms
+)
+SELECT MAX(run_id), 'wf_main_etl', '00_init_snapshot', 'ops.last_good_*', 'SUCCESS', FALSE, now(), now(), 0
+FROM ops.pipeline_runs
+WHERE pipeline_name = 'wf_main_etl' AND status = 'RUNNING';</sql>
       <connection>lab-postgres</connection>
       <useVariableSubstitution>N</useVariableSubstitution>
       <sqlfromfile>N</sqlfromfile>
@@ -116,11 +157,13 @@ INSERT INTO ops.run_manifest (
     <action>
       <sql>TRUNCATE raw.bmkg_forecast;
 INSERT INTO raw.bmkg_forecast SELECT * FROM ops.last_good_bmkg_forecast;
+
 INSERT INTO ops.run_manifest (
-  workflow_name, step_name, source_or_target, rows_in, rows_accepted,
+  run_id, workflow_name, step_name, source_or_target, rows_in, rows_accepted,
   status, fallback_used, error_message, started_at, completed_at, duration_ms
 )
-SELECT 'wf_main_etl', '01_ingest_bmkg_fallback', 'raw.bmkg_forecast',
+SELECT (SELECT MAX(run_id) FROM ops.pipeline_runs WHERE pipeline_name = 'wf_main_etl' AND status = 'RUNNING'),
+       'wf_main_etl', '01_ingest_bmkg_fallback', 'raw.bmkg_forecast',
        COUNT(*), COUNT(*), 'RECOVERED_FALLBACK', TRUE,
        'Live BMKG API failed after 3 retries; restored last verified snapshot',
        now(), now(), 0
@@ -171,11 +214,13 @@ FROM raw.bmkg_forecast;</sql>
     <action>
       <sql>TRUNCATE raw.openmeteo_live;
 INSERT INTO raw.openmeteo_live SELECT * FROM ops.last_good_openmeteo_live;
+
 INSERT INTO ops.run_manifest (
-  workflow_name, step_name, source_or_target, rows_in, rows_accepted,
+  run_id, workflow_name, step_name, source_or_target, rows_in, rows_accepted,
   status, fallback_used, error_message, started_at, completed_at, duration_ms
 )
-SELECT 'wf_main_etl', '02_ingest_openmeteo_live_fallback', 'raw.openmeteo_live',
+SELECT (SELECT MAX(run_id) FROM ops.pipeline_runs WHERE pipeline_name = 'wf_main_etl' AND status = 'RUNNING'),
+       'wf_main_etl', '02_ingest_openmeteo_live_fallback', 'raw.openmeteo_live',
        COUNT(*), COUNT(*), 'RECOVERED_FALLBACK', TRUE,
        'Live Open-Meteo API failed after 3 retries; restored last verified snapshot',
        now(), now(), 0
@@ -184,6 +229,7 @@ FROM raw.openmeteo_live;</sql>
       <useVariableSubstitution>N</useVariableSubstitution>
       <sqlfromfile>N</sqlfromfile>
       <sqlfilename/>
+      <sqlfilename_encoding/>
       <sendOneStatement>N</sendOneStatement>
       <name>Fallback Restore OpenMeteo Snapshot</name>
       <description/>
@@ -587,15 +633,15 @@ FROM raw.openmeteo_live;</sql>
       <attributes_hac/>
     </action>
     <action>
-      <sql>WITH init_ts AS (
-  SELECT COALESCE(MAX(started_at), now()) AS ts
-  FROM ops.run_manifest
-  WHERE workflow_name = 'wf_main_etl' AND step_name = '00_init_snapshot'
+      <sql>WITH active_run AS (
+  SELECT MAX(run_id) AS run_id, MAX(started_at) AS started_at
+  FROM ops.pipeline_runs
+  WHERE pipeline_name = 'wf_main_etl' AND status = 'RUNNING'
 ),
 fb AS (
   SELECT EXISTS (
-    SELECT 1 FROM ops.run_manifest, init_ts
-    WHERE workflow_name = 'wf_main_etl' AND fallback_used = TRUE AND started_at >= init_ts.ts
+    SELECT 1 FROM ops.run_manifest m, active_run a
+    WHERE m.run_id = a.run_id AND m.fallback_used = TRUE
   ) AS used_fb
 ),
 stats AS (
@@ -604,33 +650,34 @@ stats AS (
          (SELECT COUNT(*) FROM stg.weather_daily) AS stg_weather_cnt,
          (SELECT COUNT(*) FROM stg.quarantine_records) AS q_cnt
 ),
-ins_run AS (
-  INSERT INTO ops.pipeline_runs (pipeline_name, started_at, completed_at, status, rows_processed, message)
-  SELECT 'wf_main_etl', init_ts.ts, now(),
-         CASE WHEN fb.used_fb THEN 'SUCCESS_WITH_FALLBACK' ELSE 'SUCCESS' END,
-         stats.fact_cnt,
-         'stg_prices=' || stats.stg_price_cnt || ', stg_weather=' || stats.stg_weather_cnt || ', quarantined=' || stats.q_cnt
-  FROM init_ts, fb, stats
-  RETURNING run_id, started_at, completed_at
+upd_run AS (
+  UPDATE ops.pipeline_runs r
+  SET completed_at = now(),
+      status = CASE WHEN fb.used_fb THEN 'SUCCESS_WITH_FALLBACK' ELSE 'SUCCESS' END,
+      rows_processed = stats.fact_cnt,
+      message = 'stg_prices=' || stats.stg_price_cnt || ', stg_weather=' || stats.stg_weather_cnt || ', quarantined=' || stats.q_cnt
+  FROM active_run a, fb, stats
+  WHERE r.run_id = a.run_id
+  RETURNING r.run_id, r.started_at, r.completed_at, r.status
 )
 INSERT INTO ops.run_manifest (
   run_id, workflow_name, step_name, source_or_target,
   rows_in, rows_accepted, rows_quarantined, status, fallback_used,
   started_at, completed_at, duration_ms
 )
-SELECT ins_run.run_id,
+SELECT u.run_id,
        'wf_main_etl',
        '99_end_to_end_complete',
        'curated.fact_food_supply_daily',
        stats.stg_price_cnt + stats.stg_weather_cnt,
        stats.fact_cnt,
        stats.q_cnt,
-       CASE WHEN fb.used_fb THEN 'SUCCESS_WITH_FALLBACK' ELSE 'SUCCESS' END,
+       u.status,
        fb.used_fb,
-       ins_run.started_at,
-       ins_run.completed_at,
-       ROUND(EXTRACT(EPOCH FROM (ins_run.completed_at - ins_run.started_at)) * 1000)::bigint
-FROM ins_run, fb, stats;</sql>
+       u.started_at,
+       u.completed_at,
+       ROUND(EXTRACT(EPOCH FROM (u.completed_at - u.started_at)) * 1000)::bigint
+FROM upd_run u, fb, stats;</sql>
       <connection>lab-postgres</connection>
       <useVariableSubstitution>N</useVariableSubstitution>
       <sqlfromfile>N</sqlfromfile>

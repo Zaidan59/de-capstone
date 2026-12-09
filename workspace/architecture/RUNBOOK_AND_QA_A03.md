@@ -35,11 +35,16 @@ docker compose exec -T -u abc workbench bash -lc \
 
 ### Resilience Mechanisms
 1. **HTTP Retries**: Live API `Rest` transforms (`pl_ingest_bmkg.hpl`, `pl_ingest_openmeteo_live.hpl`) use `retryTimes = 3`, `retryDelayMs = 2000`, `connectionTimeout = 15000`.
-2. **Pre-Run Snapshot & Failure-Hop Fallback**: `wf_main_etl.hwf` snapshots `raw.bmkg_forecast` and `raw.openmeteo_live` into `ops.last_good_*` before calling live APIs. If the live endpoint fails, the workflow routes on red failure hop to `Fallback Restore * Snapshot`, records `RECOVERED_FALLBACK` (`fallback_used = TRUE`) in `ops.run_manifest`, and completes downstream staging/mart refresh without breaking KPI consumers.
+2. **Pre-Run Snapshot, Run-ID Propagation & Failure-Hop Fallback**: `wf_main_etl.hwf` ensures `raw.bmkg_forecast` and `raw.openmeteo_live` exist, snapshots them into `ops.last_good_*`, and initializes a `'RUNNING'` record in `ops.pipeline_runs` so `run_id` is propagated to every `ops.run_manifest` entry (`00_init_snapshot`, `01/02_*_fallback`, and `99_end_to_end_complete`). If a live endpoint fails, the workflow routes on red failure hop to `Fallback Restore * Snapshot`, records `RECOVERED_FALLBACK` (`fallback_used = TRUE`), and completes downstream staging/mart refresh without breaking KPI consumers.
 
 ### Observed Controlled Outage Test (`SIMULATE_BMKG_FAIL=Y`)
-- Outage run (`run_id = 4`): `Check BMKG API Gate` triggered failure hop -> `Fallback Restore BMKG Snapshot` restored verified BMKG records (`fallback_used = TRUE`) -> completed end-to-end as `SUCCESS_WITH_FALLBACK` in **`6.959s`** (`13,626` fact rows).
-- Post-recovery live run (`run_id = 5`, `SIMULATE_BMKG_FAIL=N`): restored live BMKG ingestion -> completed as `SUCCESS` (`fallback_used = FALSE`) in **`7.455s`**.
+- Baseline outage & recovery (`2026-11-26`):
+  - Outage run (`run_id = 4`): `Check BMKG API Gate` triggered failure hop -> `Fallback Restore BMKG Snapshot` restored verified BMKG records (`fallback_used = TRUE`) -> completed end-to-end as `SUCCESS_WITH_FALLBACK` in **`6.959s`** (`13,626` fact rows).
+  - Post-recovery live run (`run_id = 5`, `SIMULATE_BMKG_FAIL=N`): restored live BMKG ingestion -> completed as `SUCCESS` (`fallback_used = FALSE`) in **`7.455s`**.
+- Independent DataOps verification with `run_id` propagation (`2026-12-09`, Fadjar):
+  - Normal baseline (`run_id = 7`, `SIMULATE_BMKG_FAIL=N`): `SUCCESS` (`fallback_used = FALSE`) in **`24.817s`** (`13,626` fact rows).
+  - Outage test (`run_id = 8`, `SIMULATE_BMKG_FAIL=Y`): `Fallback Restore BMKG Snapshot` logged `RECOVERED_FALLBACK` (`fallback_used = TRUE`, `run_id = 8`) -> completed as `SUCCESS_WITH_FALLBACK` in **`21.578s`** (`13,626` fact rows).
+  - Post-recovery live run (`run_id = 9`, `SIMULATE_BMKG_FAIL=N`): completed as `SUCCESS` in **`37.593s`** (`13,626` fact rows), followed by `sql/mart_tests.sql` (`ALL MART TESTS PASSED`).
 
 ### Operator Recovery Runbook
 - **Symptom**: `ops.pipeline_runs.status = 'SUCCESS_WITH_FALLBACK'` or `ops.run_manifest.fallback_used = TRUE`.
@@ -51,7 +56,7 @@ docker compose exec -T -u abc workbench bash -lc \
 ---
 
 ## 3. Observability & SLI/SLO Summary (`A03-28`)
-- **End-to-End Runtime SLI (`wf_main_etl`)**: `~7.0s – 8.0s` (well within `< 5 min` batch SLO).
+- **End-to-End Runtime SLI (`wf_main_etl`)**: `~7.0s – 37.6s` across team environments (well within `< 5 min` batch SLO).
 - **Data Freshness**:
   - Live weather (`BMKG` & `Open-Meteo Live`): refreshed daily (`2026-11-18..2026-11-28`).
   - Historical food prices (`PIHPS BI` & `Open-Meteo Archive`): `2022-01-01..2026-02-12`; DKI monthly reference up to `202609`.
