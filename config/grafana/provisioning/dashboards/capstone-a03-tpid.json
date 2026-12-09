@@ -1,5 +1,7 @@
 {
-  "annotations": { "list": [] },
+  "annotations": {
+    "list": []
+  },
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -7,186 +9,2250 @@
   "links": [],
   "panels": [
     {
-      "datasource": { "type": "postgres", "uid": "de-postgres" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 2 } ] }
-        }
+      "id": 11,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 5
       },
-      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
-      "id": 1,
-      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
-      "targets": [
-        {
-          "datasource": { "type": "postgres", "uid": "de-postgres" },
-          "format": "table",
-          "rawSql": "SELECT COUNT(*)::int AS alert_high_days FROM semantic.v_kpi_early_intervention_alert WHERE alert_level = 'ALERT_HIGH' AND full_date >= (SELECT MAX(full_date) - 30 FROM semantic.v_kpi_early_intervention_alert WHERE jkt_tradisional_price_rp IS NOT NULL);",
-          "refId": "A"
-        }
-      ],
-      "title": "KPI 3: ALERT_HIGH Events (Last 30 Price Days)",
-      "type": "stat"
+      "options": {
+        "mode": "markdown",
+        "content": "### Panduan pemantauan pangan\nGunakan tiga indikator utama untuk meninjau kesenjangan harga, risiko pasokan dan kebutuhan tindak lanjut. Pilih **Komoditas** dan rentang tanggal untuk menelusuri tabel serta grafik; tiga kartu ringkasan menampilkan seluruh komoditas.\n\n**Normal:** pantau rutin · **Waspada:** tingkatkan pemantauan · **Prioritas tinggi:** tinjau kebutuhan intervensi pasar.\n\nHET/HAP adalah acuan harga pemerintah dalam sistem. HBKN adalah Hari Besar Keagamaan Nasional. Peringatan harga berasal dari pengamatan historis; risiko cuaca dapat mencakup prakiraan."
+      },
+      "transparent": true
     },
     {
-      "datasource": { "type": "postgres", "uid": "de-postgres" },
-      "fieldConfig": { "defaults": { "decimals": 2, "unit": "percent" } },
-      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": {
+        "type": "postgres",
+        "uid": "de-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Tidak ada data",
+          "decimals": 2,
+          "unit": "suffix:×",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 8,
+        "h": 4
+      },
       "id": 2,
-      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "wideLayout": true
+      },
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "de-postgres" },
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
           "format": "table",
-          "rawSql": "SELECT ROUND(AVG(margin_pct_vs_produsen), 2) AS avg_margin_pct FROM semantic.v_kpi_margin_ratio WHERE full_date = (SELECT MAX(full_date) FROM semantic.v_kpi_margin_ratio);",
-          "refId": "A"
+          "rawSql": "SELECT ROUND(AVG(supply_chain_margin_ratio),2) AS rasio\nFROM semantic.v_kpi_margin_ratio\nWHERE full_date=(SELECT MAX(full_date) FROM semantic.v_kpi_margin_ratio WHERE supply_chain_margin_ratio IS NOT NULL);",
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code"
         }
       ],
-      "title": "KPI 1: Latest Avg Supply Chain Margin % (COR-01..04)",
-      "type": "stat"
+      "title": "KPI 01 · Rasio harga pasar / produsen",
+      "type": "stat",
+      "description": "Menunjukkan rata-rata perbandingan harga pasar Jakarta dengan harga produsen pada tanggal perbandingan terakhir. Rasio 2× berarti harga Jakarta dua kali harga produsen. Gunakan rincian koridor untuk meninjau kesenjangan harga dan distribusi. Rasio ini bukan laba pedagang."
     },
     {
-      "datasource": { "type": "postgres", "uid": "de-postgres" },
+      "datasource": {
+        "type": "postgres",
+        "uid": "de-postgres"
+      },
       "fieldConfig": {
         "defaults": {
+          "noValue": "Tidak ada data",
           "decimals": 3,
-          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 0.4 }, { "color": "red", "value": 0.7 } ] }
-        }
+          "min": 0,
+          "max": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 0.4,
+                "color": "orange"
+              },
+              {
+                "value": 0.7,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
       },
-      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "gridPos": {
+        "x": 8,
+        "y": 5,
+        "w": 8,
+        "h": 4
+      },
       "id": 3,
-      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "wideLayout": true
+      },
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "de-postgres" },
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
           "format": "table",
           "rawSql": "SELECT ROUND(MAX(weather_logistics_risk_index), 3) AS max_risk_idx FROM semantic.v_kpi_weather_logistics_risk WHERE full_date = (SELECT MAX(full_date) FROM semantic.v_kpi_weather_logistics_risk);",
-          "refId": "A"
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code"
         }
       ],
-      "title": "KPI 2: Latest Max Weather & Logistics Risk Index",
-      "type": "stat"
+      "title": "KPI 02 · Risiko cuaca dan logistik",
+      "type": "stat",
+      "description": "Skor tertinggi pada tanggal indeks terakhir, dari hujan, angin, BBM dan kurs. Rendah: di bawah 0,40; sedang: 0,40 hingga kurang dari 0,70; tinggi: 0,70–1,00. Skor dapat mencakup prakiraan cuaca dan nilai pengganti untuk input yang tidak tersedia; bukan peluang gangguan pasokan."
     },
     {
-      "datasource": { "type": "postgres", "uid": "de-postgres" },
-      "fieldConfig": { "defaults": {} },
-      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
-      "id": 4,
-      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "datasource": {
+        "type": "postgres",
+        "uid": "de-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Tidak ada data",
+          "decimals": 0,
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 1,
+                "color": "orange"
+              },
+              {
+                "value": 2,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 5,
+        "w": 8,
+        "h": 4
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "wideLayout": true
+      },
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "de-postgres" },
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
           "format": "table",
-          "rawSql": "SELECT COUNT(*)::int AS pass_checks FROM semantic.v_dq_reconciliation_latest WHERE status = 'PASS';",
-          "refId": "A"
+          "rawSql": "WITH batas AS (SELECT MAX(full_date) AS d FROM semantic.v_kpi_early_intervention_alert WHERE jkt_tradisional_price_rp IS NOT NULL)\nSELECT CASE WHEN MAX(b.d) IS NULL THEN NULL ELSE COUNT(a.full_date)::int END AS alert_high_events\nFROM batas b LEFT JOIN semantic.v_kpi_early_intervention_alert a ON a.full_date > b.d - 30 AND a.full_date <= b.d AND a.alert_level='ALERT_HIGH' AND a.jkt_tradisional_price_rp IS NOT NULL;",
+          "refId": "A",
+          "rawQuery": true,
+          "editorMode": "code"
         }
       ],
-      "title": "Governance: Reconciliation Checks PASSED",
-      "type": "stat"
+      "title": "KPI 03 · Peringatan tinggi (30 hari)",
+      "type": "stat",
+      "description": "Jumlah kejadian per komoditas dan tanggal berstatus prioritas tinggi selama 30 hari kalender hingga tanggal harga terakhir yang tersedia. Bukan jumlah peringatan hari ini. Gunakan riwayat peringatan untuk meninjau kebutuhan intervensi."
     },
     {
-      "datasource": { "type": "postgres", "uid": "de-postgres" },
-      "fieldConfig": { "defaults": { "decimals": 2 } },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
-      "id": 5,
+      "id": 14,
+      "type": "table",
+      "title": "Harga pangan dan prioritas tindak lanjut",
+      "description": "Harga pada tanggal pengamatan terakhir yang tersedia. Rata-rata 14 observasi adalah rata-rata 14 catatan harga terakhir, termasuk harga pada tanggal tersebut. Deviasi menunjukkan persentase kenaikan atau penurunan terhadap rata-rata itu. HET/HAP adalah acuan harga pemerintah yang digunakan dalam sistem. Status membantu menentukan prioritas pemantauan; bukan prediksi harga.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "de-postgres"
+      },
       "targets": [
         {
-          "datasource": { "type": "postgres", "uid": "de-postgres" },
-          "format": "time_series",
-          "rawSql": "SELECT full_date::timestamp AS time, corridor_id || ' (' || commodity_code || ')' AS metric, supply_chain_margin_ratio AS value FROM semantic.v_kpi_margin_ratio ORDER BY 1;",
-          "refId": "A"
-        }
-      ],
-      "title": "KPI 1: Supply Chain Margin Ratio (Observed Corridors COR-01..04)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": { "type": "postgres", "uid": "de-postgres" },
-      "fieldConfig": { "defaults": { "decimals": 3, "max": 1, "min": 0 } },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
-      "id": 6,
-      "targets": [
-        {
-          "datasource": { "type": "postgres", "uid": "de-postgres" },
-          "format": "time_series",
-          "rawSql": "SELECT full_date::timestamp AS time, corridor_id || ' (' || supplier_region || ')' AS metric, weather_logistics_risk_index AS value FROM semantic.v_kpi_weather_logistics_risk ORDER BY 1;",
-          "refId": "A"
-        }
-      ],
-      "title": "KPI 2: Supplier Extreme Weather & Logistics Risk Index",
-      "type": "timeseries"
-    },
-    {
-      "datasource": { "type": "postgres", "uid": "de-postgres" },
-      "fieldConfig": { "defaults": { "unit": "currencyIDR" } },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
-      "id": 7,
-      "targets": [
-        {
-          "datasource": { "type": "postgres", "uid": "de-postgres" },
-          "format": "time_series",
-          "rawSql": "SELECT full_date::timestamp AS time, commodity_name || ' (Tradisional JKT)' AS metric, jkt_tradisional_price_rp AS value FROM semantic.v_kpi_early_intervention_alert WHERE jkt_tradisional_price_rp IS NOT NULL ORDER BY 1;",
-          "refId": "A"
-        }
-      ],
-      "title": "KPI 3: DKI Jakarta Tradisional Price Trend (5 Strategic Commodities)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": { "type": "postgres", "uid": "de-postgres" },
-      "fieldConfig": { "defaults": {} },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
-      "id": 8,
-      "targets": [
-        {
-          "datasource": { "type": "postgres", "uid": "de-postgres" },
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
           "format": "table",
-          "rawSql": "SELECT full_date, commodity_name, jkt_tradisional_price_rp, jkt_tradisional_ma14_rp, jkt_price_dev_ma14_pct, het_batas_atas_rp, is_above_het, any_supplier_extreme_weather, is_hbkn_major, is_pre_hbkn_7d, alert_level FROM semantic.v_kpi_early_intervention_alert WHERE alert_level <> 'NORMAL' ORDER BY full_date DESC, jkt_price_dev_ma14_pct DESC LIMIT 50;",
+          "rawSql": "WITH last_day AS (\n SELECT MAX(full_date) AS d FROM semantic.v_kpi_early_intervention_alert\n WHERE jkt_tradisional_price_rp IS NOT NULL\n)\nSELECT commodity_name AS komoditas,\n       full_date AS tanggal,\n       jkt_tradisional_price_rp AS harga,\n       jkt_tradisional_ma14_rp AS rata14,\n       jkt_price_dev_ma14_pct AS deviasi,\n       het_batas_atas_rp AS acuan,\n       alert_level AS prioritas\nFROM semantic.v_kpi_early_intervention_alert\nWHERE full_date = (SELECT d FROM last_day)\n AND jkt_tradisional_price_rp IS NOT NULL\n AND commodity_code IN (${komoditas:sqlstring})\nORDER BY CASE alert_level WHEN 'ALERT_HIGH' THEN 1 WHEN 'ALERT_WATCH' THEN 2 ELSE 3 END,\n jkt_price_dev_ma14_pct DESC NULLS LAST, commodity_name;",
+          "rawQuery": true,
+          "editorMode": "code",
           "refId": "A"
         }
       ],
-      "title": "KPI 3: Early Market Intervention Alerts (ALERT_HIGH / ALERT_WATCH)",
-      "type": "table"
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "komoditas"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Komoditas"
+              },
+              {
+                "id": "custom.width",
+                "value": 155
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tanggal"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Tanggal"
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "unit",
+                "value": "time:DD/MM/YYYY"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "harga"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Harga (Rp/kg)"
+              },
+              {
+                "id": "custom.width",
+                "value": 125
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rata14"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Rata-rata 14 catatan"
+              },
+              {
+                "id": "custom.width",
+                "value": 140
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "deviasi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Deviasi (%)"
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "acuan"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "HET/HAP (Rp/kg)"
+              },
+              {
+                "id": "custom.width",
+                "value": 140
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "prioritas"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Status"
+              },
+              {
+                "id": "custom.width",
+                "value": 140
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ALERT_HIGH": {
+                        "text": "Prioritas tinggi",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "ALERT_WATCH": {
+                        "text": "Waspada",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "NORMAL": {
+                        "text": "Normal",
+                        "color": "green",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md",
+        "sortBy": [],
+        "footer": {
+          "show": false
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 8
+      }
     },
     {
-      "datasource": { "type": "postgres", "uid": "de-postgres" },
-      "fieldConfig": { "defaults": {} },
-      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 20 },
-      "id": 9,
-      "targets": [
+      "id": 105,
+      "type": "row",
+      "title": "01 · Kesenjangan harga dan wilayah berisiko",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
         {
-          "datasource": { "type": "postgres", "uid": "de-postgres" },
-          "format": "table",
-          "rawSql": "SELECT run_id, layer_pair, source_table, target_table, rows_in, rows_accepted, rows_quarantined, rows_filtered, delta_rows, measure_delta, status, checked_at FROM semantic.v_dq_reconciliation_latest LIMIT 20;",
-          "refId": "A"
+          "id": 15,
+          "type": "table",
+          "title": "Perbandingan harga pada jalur pasokan terverifikasi",
+          "description": "Bandingkan harga produsen dengan harga pasar Jakarta pada tanggal terakhir yang tersedia. Koridor adalah jalur pasokan dari daerah asal ke Jakarta. Hanya empat jalur dengan bukti hubungan pasokan yang digunakan. Rasio yang lebih besar menunjukkan kesenjangan harga yang lebih lebar, bukan otomatis biaya angkut atau keuntungan.",
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "de-postgres"
+              },
+              "format": "table",
+              "rawSql": "SELECT full_date AS tanggal, commodity_name AS komoditas, supplier_region AS sentra,\n corridor_id AS koridor, corridor_produsen_price_rp AS produsen,\n jkt_tradisional_price_rp AS jakarta, supply_chain_margin_ratio AS rasio\nFROM semantic.v_kpi_margin_ratio\nWHERE full_date=(SELECT MAX(full_date) FROM semantic.v_kpi_margin_ratio WHERE supply_chain_margin_ratio IS NOT NULL)\n AND supply_chain_margin_ratio IS NOT NULL AND commodity_code IN (${komoditas:sqlstring})\nORDER BY rasio DESC;",
+              "rawQuery": true,
+              "editorMode": "code",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "—",
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": false,
+                "inspect": false
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "tanggal"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Tanggal"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 108
+                  },
+                  {
+                    "id": "unit",
+                    "value": "time:DD/MM/YYYY"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "komoditas"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Komoditas"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 156
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "sentra"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Sentra"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 132
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "koridor"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Koridor"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 100
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "produsen"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Produsen (Rp/kg)"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 135
+                  },
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "jakarta"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Jakarta (Rp/kg)"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 135
+                  },
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "rasio"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Rasio"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 95
+                  },
+                  {
+                    "id": "unit",
+                    "value": "suffix:×"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "md",
+            "sortBy": [],
+            "footer": {
+              "show": false
+            }
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 18,
+            "w": 24,
+            "h": 7
+          }
+        },
+        {
+          "id": 16,
+          "type": "table",
+          "title": "Wilayah yang perlu dipantau",
+          "description": "Wilayah diurutkan dari skor risiko tertinggi. Gunakan daftar ini untuk memprioritaskan pemantauan cuaca dan logistik. Wilayah usulan juga ditampilkan, tanpa menyatakan bahwa pasokan aktual telah terverifikasi. Data cuaca dapat berupa prakiraan; status Ada berarti sedikitnya satu indikator cuaca tersedia. Input kosong dapat memakai nilai pengganti.",
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "de-postgres"
+              },
+              "format": "table",
+              "rawSql": "WITH b AS (\n SELECT MAX(full_date) AS d FROM semantic.v_kpi_weather_logistics_risk\n), r AS (\n SELECT full_date AS tanggal, supplier_region AS sentra,\n MAX(weather_logistics_risk_index) AS skor,\n BOOL_OR(supplier_rain_mm IS NOT NULL OR supplier_wind_max_kmh IS NOT NULL OR supplier_rain_7d_mm IS NOT NULL) AS ada_cuaca\n FROM semantic.v_kpi_weather_logistics_risk\n WHERE full_date=(SELECT d FROM b) AND commodity_code IN (${komoditas:sqlstring})\n GROUP BY full_date,supplier_region\n)\nSELECT tanggal,sentra,skor,\n CASE WHEN skor IS NULL THEN 'Tidak tersedia' WHEN skor>=0.70 THEN 'HIGH_RISK' WHEN skor>=0.40 THEN 'MODERATE_RISK' ELSE 'LOW_RISK' END AS tingkat,\n CASE WHEN ada_cuaca THEN 'Ada' ELSE 'Tidak tersedia' END AS cuaca\nFROM r ORDER BY skor DESC NULLS LAST,sentra;",
+              "rawQuery": true,
+              "editorMode": "code",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "—",
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": false,
+                "inspect": false
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "tanggal"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Tanggal indeks"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 125
+                  },
+                  {
+                    "id": "unit",
+                    "value": "time:DD/MM/YYYY"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "sentra"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Sentra"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 190
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "skor"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Skor (0–1)"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 120
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 3
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "tingkat"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Tingkat risiko"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 160
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "LOW_RISK": {
+                            "text": "Rendah",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "MODERATE_RISK": {
+                            "text": "Sedang",
+                            "color": "orange",
+                            "index": 1
+                          },
+                          "HIGH_RISK": {
+                            "text": "Tinggi",
+                            "color": "red",
+                            "index": 2
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-background",
+                      "mode": "basic"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "cuaca"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Data cuaca"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 145
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "md",
+            "sortBy": [],
+            "footer": {
+              "show": false
+            }
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 25,
+            "w": 24,
+            "h": 8
+          }
         }
-      ],
-      "title": "DQ & Row Reconciliation Log",
-      "type": "table"
+      ]
     },
     {
-      "datasource": { "type": "postgres", "uid": "de-postgres" },
-      "fieldConfig": { "defaults": {} },
-      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 20 },
-      "id": 10,
-      "targets": [
+      "id": 103,
+      "type": "row",
+      "title": "02 · Riwayat peringatan dan faktor pemicu",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
         {
-          "datasource": { "type": "postgres", "uid": "de-postgres" },
-          "format": "table",
-          "rawSql": "SELECT manifest_id, workflow_name, step_name, rows_in, rows_accepted, rows_quarantined, status, fallback_used, duration_ms, completed_at FROM semantic.v_ops_run_slo LIMIT 20;",
-          "refId": "A"
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "—",
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true,
+                "inspect": false
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "full_date"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Tanggal"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 106
+                  },
+                  {
+                    "id": "unit",
+                    "value": "time:YYYY-MM-DD"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "commodity_name"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Komoditas"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 160
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "jkt_tradisional_price_rp"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Harga (Rp/kg)"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  },
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "jkt_tradisional_ma14_rp"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Rata-rata 14 hari"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 135
+                  },
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "jkt_price_dev_ma14_pct"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Deviasi 14 hari"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  },
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "het_batas_atas_rp"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Acuan HET/HAP"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 135
+                  },
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "is_above_het"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Di atas acuan"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "true": {
+                            "text": "Ya",
+                            "color": "orange",
+                            "index": 0
+                          },
+                          "false": {
+                            "text": "Tidak",
+                            "color": "green",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "any_supplier_extreme_weather"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Cuaca ekstrem"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 120
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "true": {
+                            "text": "Ya",
+                            "color": "orange",
+                            "index": 0
+                          },
+                          "false": {
+                            "text": "Tidak",
+                            "color": "green",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "is_hbkn_major"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "HBKN utama"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "true": {
+                            "text": "Ya",
+                            "color": "orange",
+                            "index": 0
+                          },
+                          "false": {
+                            "text": "Tidak",
+                            "color": "green",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "is_pre_hbkn_7d"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "H-7 HBKN"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 105
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "true": {
+                            "text": "Ya",
+                            "color": "orange",
+                            "index": 0
+                          },
+                          "false": {
+                            "text": "Tidak",
+                            "color": "green",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "alert_level"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Prioritas"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 147
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "ALERT_HIGH": {
+                            "text": "PRIORITAS TINGGI",
+                            "color": "red",
+                            "index": 0
+                          },
+                          "ALERT_WATCH": {
+                            "text": "WASPADA",
+                            "color": "orange",
+                            "index": 1
+                          },
+                          "NORMAL": {
+                            "text": "NORMAL",
+                            "color": "green",
+                            "index": 2
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-background",
+                      "mode": "basic"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 19,
+            "w": 24,
+            "h": 11
+          },
+          "id": 8,
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "de-postgres"
+              },
+              "format": "table",
+              "rawSql": "SELECT full_date, commodity_name, jkt_tradisional_price_rp, jkt_tradisional_ma14_rp, jkt_price_dev_ma14_pct, het_batas_atas_rp, is_above_het, any_supplier_extreme_weather, is_hbkn_major, is_pre_hbkn_7d, alert_level FROM semantic.v_kpi_early_intervention_alert WHERE alert_level <> 'NORMAL' AND commodity_code IN (${komoditas:sqlstring}) AND $__timeFilter(full_date::timestamp) ORDER BY full_date DESC, jkt_price_dev_ma14_pct DESC LIMIT 50;",
+              "refId": "A",
+              "rawQuery": true,
+              "editorMode": "code"
+            }
+          ],
+          "title": "Riwayat peringatan dan alasan tindak lanjut",
+          "type": "table",
+          "description": "Menampilkan maksimal 50 kejadian sesuai pilihan komoditas dan periode. Prioritas tinggi: harga lebih dari 15% di atas rata-rata 14 observasi dan disertai cuaca ekstrem, HBKN, tujuh hari menjelang HBKN, atau harga di atas acuan. Waspada: deviasi lebih dari 15% atau harga di atas acuan, tanpa memenuhi syarat prioritas tinggi. Gunakan sebagai bahan evaluasi sebelum menentukan operasi pasar.",
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [],
+            "footer": {
+              "show": false,
+              "fields": "",
+              "reducer": ["sum"]
+            }
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "indexByName": {
+                  "alert_level": 0,
+                  "full_date": 1,
+                  "commodity_name": 2,
+                  "jkt_tradisional_price_rp": 3,
+                  "jkt_tradisional_ma14_rp": 4,
+                  "jkt_price_dev_ma14_pct": 5,
+                  "het_batas_atas_rp": 6,
+                  "is_above_het": 7,
+                  "any_supplier_extreme_weather": 8,
+                  "is_hbkn_major": 9,
+                  "is_pre_hbkn_7d": 10
+                },
+                "excludeByName": {},
+                "renameByName": {}
+              }
+            }
+          ]
         }
-      ],
-      "title": "DataOps Pipeline Run Manifest & SLO",
-      "type": "table"
+      ]
+    },
+    {
+      "id": 102,
+      "type": "row",
+      "title": "03 · Perkembangan harga dan risiko",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyIDR",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "—",
+              "custom": {
+                "axisPlacement": "auto",
+                "axisLabel": "Harga (Rp/kg)",
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "insertNulls": 604800000
+              },
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 20,
+            "w": 24,
+            "h": 10
+          },
+          "id": 7,
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "de-postgres"
+              },
+              "format": "time_series",
+              "rawSql": "SELECT full_date::timestamp AS time, commodity_name || ' (Tradisional JKT)' AS metric, jkt_tradisional_price_rp AS value FROM semantic.v_kpi_early_intervention_alert WHERE jkt_tradisional_price_rp IS NOT NULL AND commodity_code IN (${komoditas:sqlstring}) AND $__timeFilter(full_date::timestamp) ORDER BY 1;",
+              "refId": "A",
+              "rawQuery": true,
+              "editorMode": "code"
+            }
+          ],
+          "title": "Perkembangan harga pangan di pasar Jakarta",
+          "type": "timeseries",
+          "description": "Lihat perubahan harga harian (Rp/kg) dan periode lonjakan harga. Klik nama komoditas pada legenda untuk memusatkan perhatian pada satu komoditas.",
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true,
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "decimals": 2,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "—",
+              "custom": {
+                "axisPlacement": "auto",
+                "axisLabel": "Rasio harga",
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "insertNulls": 604800000
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 30,
+            "w": 12,
+            "h": 10
+          },
+          "id": 5,
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "de-postgres"
+              },
+              "format": "time_series",
+              "rawSql": "SELECT full_date::timestamp AS time, corridor_id || ' (' || commodity_code || ')' AS metric, supply_chain_margin_ratio AS value FROM semantic.v_kpi_margin_ratio WHERE commodity_code IN (${komoditas:sqlstring}) AND $__timeFilter(full_date::timestamp) ORDER BY 1;",
+              "refId": "A",
+              "rawQuery": true,
+              "editorMode": "code"
+            }
+          ],
+          "title": "Perkembangan kesenjangan harga pasar dan produsen",
+          "type": "timeseries",
+          "description": "Rasio 1× berarti harga sama; 1,5× berarti harga Jakarta 50% lebih tinggi. Lonjakan rasio membantu menentukan periode yang perlu ditinjau lebih lanjut. Hanya jalur pasokan terverifikasi yang disertakan.",
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true,
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "decimals": 3,
+              "max": 1,
+              "min": 0,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "—",
+              "custom": {
+                "axisPlacement": "auto",
+                "axisLabel": "Indeks risiko",
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                },
+                "thresholdsStyle": {
+                  "mode": "line"
+                },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "insertNulls": 604800000
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "transparent"
+                  },
+                  {
+                    "value": 0.4,
+                    "color": "orange"
+                  },
+                  {
+                    "value": 0.7,
+                    "color": "red"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 30,
+            "w": 12,
+            "h": 10
+          },
+          "id": 6,
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "de-postgres"
+              },
+              "format": "time_series",
+              "rawSql": "SELECT full_date::timestamp AS time, corridor_id || ' (' || supplier_region || ')' AS metric, weather_logistics_risk_index AS value FROM semantic.v_kpi_weather_logistics_risk WHERE commodity_code IN (${komoditas:sqlstring}) AND $__timeFilter(full_date::timestamp) ORDER BY 1;",
+              "refId": "A",
+              "rawQuery": true,
+              "editorMode": "code"
+            }
+          ],
+          "title": "Perkembangan risiko cuaca dan logistik",
+          "type": "timeseries",
+          "description": "Pantau kenaikan risiko menurut wilayah. Garis ambang 0,40 menandai risiko sedang dan 0,70 risiko tinggi. Jeda pada grafik menunjukkan kekosongan data; garis tidak disambungkan jika jarak pengamatan lebih dari tujuh hari. Skor bukan bukti gangguan pasokan aktual.",
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true,
+              "calcs": []
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "type": "row",
+      "title": "04 · Keandalan data dan riwayat pembaruan",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "Tidak ada data",
+              "decimals": 0,
+              "unit": "suffix: / 6",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "value": null,
+                    "color": "red"
+                  },
+                  {
+                    "value": 6,
+                    "color": "green"
+                  },
+                  {
+                    "value": 7,
+                    "color": "orange"
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 21,
+            "w": 24,
+            "h": 4
+          },
+          "id": 4,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "",
+              "values": false
+            },
+            "wideLayout": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "de-postgres"
+              },
+              "format": "table",
+              "rawSql": "SELECT COUNT(*)::int AS pass_checks FROM semantic.v_dq_reconciliation_latest WHERE status = 'PASS';",
+              "refId": "A",
+              "rawQuery": true,
+              "editorMode": "code"
+            }
+          ],
+          "title": "Pemeriksaan konsistensi data",
+          "type": "stat",
+          "description": "Jumlah pemeriksaan rekonsiliasi terbaru yang berhasil dari enam pemeriksaan. Hasil lulus menunjukkan jumlah baris dan nilai sesuai aturan rekonsiliasi, bukan jaminan seluruh data bebas kesalahan."
+        },
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "—",
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true,
+                "inspect": false
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "run_id"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Run ID"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 175
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "layer_pair"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Tahap"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "source_table"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Sumber"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 210
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "target_table"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Target"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 210
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "rows_in"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Masuk"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 95
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "rows_accepted"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Lolos"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 95
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "rows_quarantined"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Karantina"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 105
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "rows_filtered"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Difilter"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 95
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "delta_rows"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Selisih baris"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 115
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "measure_delta"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Selisih nilai"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 115
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "status"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Status"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 95
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "PASS": {
+                            "text": "LULUS",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "FAIL": {
+                            "text": "GAGAL",
+                            "color": "red",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-background",
+                      "mode": "basic"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "checked_at"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Waktu cek"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 175
+                  },
+                  {
+                    "id": "unit",
+                    "value": "time:YYYY-MM-DD HH:mm"
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 25,
+            "w": 24,
+            "h": 9
+          },
+          "id": 9,
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "de-postgres"
+              },
+              "format": "table",
+              "rawSql": "SELECT run_id, layer_pair, source_table, target_table, rows_in, rows_accepted, rows_quarantined, rows_filtered, delta_rows, measure_delta, status, checked_at FROM semantic.v_dq_reconciliation_latest LIMIT 20;",
+              "refId": "A",
+              "rawQuery": true,
+              "editorMode": "code"
+            }
+          ],
+          "title": "Rincian pemeriksaan konsistensi data",
+          "type": "table",
+          "description": "Memastikan jumlah baris dan nilai sumber dapat dipertanggungjawabkan setelah pengolahan. Lolos = data diterima; karantina = data tidak memenuhi aturan; difilter = data tidak termasuk cakupan. Selisih yang tidak dapat dijelaskan diharapkan nol.",
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [],
+            "footer": {
+              "show": false,
+              "fields": "",
+              "reducer": ["sum"]
+            }
+          }
+        },
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "de-postgres"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "—",
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "filterable": true,
+                "inspect": false
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "manifest_id"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "ID"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 70
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "workflow_name"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Workflow"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 155
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "step_name"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Langkah"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 220
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "rows_in"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Masuk"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "rows_accepted"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Lolos"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "rows_quarantined"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Karantina"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 105
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "status"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Status"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 185
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "SUCCESS": {
+                            "text": "BERHASIL",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "SUCCESS_WITH_FALLBACK": {
+                            "text": "BERHASIL · CADANGAN",
+                            "color": "orange",
+                            "index": 1
+                          },
+                          "FAILED": {
+                            "text": "GAGAL",
+                            "color": "red",
+                            "index": 2
+                          },
+                          "FAIL": {
+                            "text": "GAGAL",
+                            "color": "red",
+                            "index": 3
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-background",
+                      "mode": "basic"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "fallback_used"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Pakai cadangan"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 130
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "true": {
+                            "text": "Ya",
+                            "color": "orange",
+                            "index": 0
+                          },
+                          "false": {
+                            "text": "Tidak",
+                            "color": "green",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "duration_ms"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Durasi"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 100
+                  },
+                  {
+                    "id": "unit",
+                    "value": "ms"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "completed_at"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Selesai (WIB)"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 175
+                  },
+                  {
+                    "id": "unit",
+                    "value": "time:YYYY-MM-DD HH:mm"
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 34,
+            "w": 24,
+            "h": 9
+          },
+          "id": 10,
+          "targets": [
+            {
+              "datasource": {
+                "type": "postgres",
+                "uid": "de-postgres"
+              },
+              "format": "table",
+              "rawSql": "SELECT manifest_id, workflow_name, step_name, rows_in, rows_accepted, rows_quarantined, status, fallback_used, duration_ms, completed_at FROM semantic.v_ops_run_slo LIMIT 20;",
+              "refId": "A",
+              "rawQuery": true,
+              "editorMode": "code"
+            }
+          ],
+          "title": "Riwayat pembaruan data",
+          "type": "table",
+          "description": "Menampilkan hingga 20 catatan proses terbaru, termasuk keberhasilan, waktu selesai dan durasi setiap langkah. Pakai cadangan berarti proses menggunakan sumber alternatif ketika sumber utama tidak tersedia.",
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "sortBy": [],
+            "footer": {
+              "show": false,
+              "fields": "",
+              "reducer": ["sum"]
+            }
+          }
+        }
+      ]
     }
   ],
-  "refresh": "30s",
+  "refresh": "",
   "schemaVersion": 39,
-  "tags": ["capstone", "group-a03", "tpid", "dki-jakarta"],
-  "templating": { "list": [] },
-  "time": { "from": "2022-01-01T00:00:00.000Z", "to": "2026-12-01T00:00:00.000Z" },
-  "title": "Group A03 - TPID DKI Jakarta Food Supply & Early Intervention",
+  "tags": [
+    "capstone",
+    "group-a03",
+    "tpid",
+    "dki-jakarta",
+    "bahasa-indonesia",
+    "local-copy"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "komoditas",
+        "label": "Komoditas",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "de-postgres"
+        },
+        "definition": "SELECT DISTINCT commodity_name AS __text, commodity_code AS __value FROM semantic.v_kpi_early_intervention_alert ORDER BY 1;",
+        "query": "SELECT DISTINCT commodity_name AS __text, commodity_code AS __value FROM semantic.v_kpi_early_intervention_alert ORDER BY 1;",
+        "refresh": 1,
+        "sort": 0,
+        "hide": 0,
+        "multi": true,
+        "includeAll": true,
+        "allValue": null,
+        "options": [],
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "time": {
+    "from": "2022-01-01T00:00:00.000+07:00",
+    "to": "2026-12-31T23:59:59.999+07:00"
+  },
+  "title": "TPID DKI Jakarta | Pemantauan Harga dan Risiko Pasokan",
   "uid": "capstone-a03-tpid",
-  "version": 1
+  "version": 1,
+  "timezone": "Asia/Jakarta",
+  "description": "Pemantauan harga pangan, kesenjangan harga produsen dan pasar Jakarta, risiko pasokan, serta prioritas tindak lanjut untuk TPID dan Dinas KPKP."
 }
