@@ -5,11 +5,11 @@ from __future__ import annotations
 
 from pathlib import Path
 import sys
-import requests
 
 from open_source_common import (
     DEFAULT_TIMEOUT,
     REGIONS,
+    get_with_retry,
     resolve_data_dir,
     utc_now_iso,
     write_csv,
@@ -24,8 +24,7 @@ def fetch_bmkg(data_dir: Path) -> None:
 
     for reg in REGIONS:
         url = f"https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4={reg['adm4']}"
-        resp = requests.get(url, headers=headers, timeout=DEFAULT_TIMEOUT)
-        resp.raise_for_status()
+        resp = get_with_retry(url, headers=headers, timeout=DEFAULT_TIMEOUT)
         entry = resp.json()["data"][0]
         lokasi = entry["lokasi"]
         for day_slots in entry["cuaca"]:

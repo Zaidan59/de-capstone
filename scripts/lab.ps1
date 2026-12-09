@@ -91,11 +91,32 @@ try {
     'hop-demo' {
       Ensure-Ready
       Compose @('exec','-T','-u','abc','workbench','/usr/local/bin/hop-setup')
-      Compose @('exec','-T','-u','abc','workbench','bash','-lc','cd /opt/hop && ./hop-run.sh -j capstone-local -e docker-local -r local -f /config/workspace/hop-project/workflows/wf_load_sales.hwf')
-      Compose @('exec','-T','postgres','psql','-U','labuser','-d','labdata','-Atc','SELECT COUNT(*) FROM stg.sales_orders;')
+      Compose @('exec','-T','-u','abc','workbench','bash','-lc','cd /opt/hop && ./hop-run.sh -j capstone-local -e docker-local -r local -f /config/workspace/hop-project/workflows/wf_main_etl.hwf')
+      Compose @('exec','-T','postgres','psql','-U','labuser','-d','labdata','-Atc','SELECT COUNT(*) FROM curated.fact_food_supply_daily;')
     }
     'seed' { Ensure-Ready; Compose @('exec','-T','postgres','psql','-U','labuser','-d','labdata','-f','/docker-entrypoint-initdb.d/02-demo.sql') }
     'seed-food' { Ensure-Ready; Compose @('exec','-T','-u','abc','workbench','python','/config/workspace/python/load_food_to_mysql.py') }
+    'bootstrap-db' {
+      Ensure-Ready
+      Compose @('exec','-T','postgres','psql','-v','ON_ERROR_STOP=1','-U','labuser','-d','labdata','-f','/docker-entrypoint-initdb.d/03-capstone-infra.sql')
+      Get-Content sql\04-stg-dq-ops-ddl.sql | & docker compose -f compose.yaml exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata
+      if ($LASTEXITCODE -ne 0) { throw 'bootstrap-db 04-stg-dq-ops-ddl failed' }
+      Get-Content sql\create_mart.sql | & docker compose -f compose.yaml exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata
+      if ($LASTEXITCODE -ne 0) { throw 'bootstrap-db create_mart failed' }
+      Get-Content sql\semantic_views.sql | & docker compose -f compose.yaml exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata
+      if ($LASTEXITCODE -ne 0) { throw 'bootstrap-db semantic_views failed' }
+    }
+    'run-etl' {
+      Ensure-Ready
+      Compose @('exec','-T','-u','abc','workbench','bash','-lc','cd /opt/hop && ./hop-run.sh -j capstone-local -e docker-local -r local -f /config/workspace/hop-project/workflows/wf_main_etl.hwf')
+    }
+    'test' {
+      Ensure-Ready
+      Get-Content sql\mart_tests.sql | & docker compose -f compose.yaml exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata
+      if ($LASTEXITCODE -ne 0) { throw 'mart_tests failed' }
+      Get-Content sql\test_rbac_and_acceptance.sql | & docker compose -f compose.yaml exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata
+      if ($LASTEXITCODE -ne 0) { throw 'test_rbac_and_acceptance failed' }
+    }
     'reset-demo' {
       Ensure-Ready
       Compose @('exec','-T','postgres','psql','-U','labuser','-d','labdata','-c','TRUNCATE stg.sales_orders, mart.daily_sales;')
@@ -128,8 +149,8 @@ try {
       Write-Host '.\scripts\lab.ps1 init'
       Write-Host '.\scripts\lab.ps1 up core'
       Write-Host '.\scripts\lab.ps1 up orchestration|streaming|lakehouse|metadata|observability|bi|identity|objectstore'
-      Write-Host '.\scripts\lab.ps1 preflight / hop-setup / hop-demo / status / backup / reset-demo'
-      Write-Host '.\scripts\lab.ps1 stop streaming / logs <service> / destroy'
+      Write-Host '.\scripts\lab.ps1 preflight / hop-setup / hop-demo / seed-food / bootstrap-db / run-etl / test'
+      Write-Host '.\scripts\lab.ps1 status / backup / reset-demo / stop streaming / logs <service> / destroy'
     }
   }
 } finally { Pop-Location }

@@ -5,7 +5,7 @@ USER root
 COPY --from=jre /opt/java/openjdk /opt/java/openjdk
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="/opt/java/openjdk/bin:${PATH}"
-RUN apt-get update && apt-get install -y --no-install-recommends curl unzip \
+RUN apt-get update && apt-get install -y --no-install-recommends curl unzip postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 RUN curl -fL --retry 4 \
        "https://downloads.apache.org/hop/${HOP_VERSION}/apache-hop-client-${HOP_VERSION}.zip" \
@@ -13,6 +13,12 @@ RUN curl -fL --retry 4 \
     && unzip -q /tmp/hop.zip -d /opt \
     && chmod -R a+rX /opt/hop \
     && rm -f /tmp/hop.zip
+RUN curl -fL --retry 4 \
+       "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar" \
+       -o /opt/hop/lib/jdbc/mysql-connector-j-8.4.0.jar \
+    && echo "b1bc0f47bcad26ad5f9bceefb63fcb920d868fca  /opt/hop/lib/jdbc/mysql-connector-j-8.4.0.jar" | sha1sum -c - \
+    && chmod a+r /opt/hop/lib/jdbc/mysql-connector-j-8.4.0.jar
 COPY docker/airflow/bootstrap.sh /usr/local/bin/bootstrap-airflow.sh
-RUN chmod 755 /usr/local/bin/bootstrap-airflow.sh
+RUN sed -i 's/\r$//' /usr/local/bin/bootstrap-airflow.sh \
+    && chmod 755 /usr/local/bin/bootstrap-airflow.sh
 USER airflow

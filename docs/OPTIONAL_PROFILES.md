@@ -9,12 +9,8 @@ The commands assume the **core profile is already healthy**.
 bash scripts/lab.sh up orchestration
 ```
 
-UI: http://localhost:8086. Look for DAG `capstone_hop_sample` and trigger it
-manually. The image installs Java 21 and Hop 2.19, and its boot script registers
-project `capstone-local`. **No Docker socket is mounted in Airflow.** The DAG
-runs Hop natively, using the same `.hpl`/`.hwf` from `workspace/hop-project`.
-Airflow standalone credentials may be generated in its persistent home; inspect
-logs in the controlled local environment.
+UI: http://localhost:8086. Look for DAG `a03_food_supply_daily_etl` (scheduled daily `06:00 WIB`, plus starter `capstone_hop_sample`) and trigger or unpause it. The image installs Java 21, Hop 2.19, `mysql-connector-j-8.4.0.jar`, and `postgresql-client`, and its boot script registers project `capstone-local` + `docker-local` secrets without touching host-owned files. **No Docker socket is mounted in Airflow.** Retrieve the generated `standalone` login password with:
+`docker compose exec -T airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated`.
 
 ## Streaming: Kafka + Flink SQL
 
@@ -77,9 +73,8 @@ without OpenMetadata, and then enter equivalent assets/lineage in the UI.
 bash scripts/lab.sh up observability
 ```
 
-UI: http://localhost:3002. Login `admin` with `GRAFANA_ADMIN_PASSWORD`.
-The PostgreSQL datasource is provisioned. Use SQL from
-`modules/observability/sample_queries.sql` to create panels.
+UI: http://localhost:3002. Login `admin` with the 48-char hex `GRAFANA_ADMIN_PASSWORD` from `.env`.
+The PostgreSQL datasource (`de-postgres`) and 10-panel dashboard (`Group A03 - TPID DKI Jakarta`, `config/grafana/provisioning/dashboards/capstone-a03-tpid.json`) are auto-provisioned. Use SQL from `modules/observability/sample_queries.sql` if adding extra exploratory panels.
 
 ## Serving: Apache Superset
 

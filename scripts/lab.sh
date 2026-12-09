@@ -95,8 +95,8 @@ case "$CMD" in
     check_ready
     compose exec -T -u abc workbench /usr/local/bin/hop-setup
     compose exec -T -u abc workbench bash -lc \
-      'cd /opt/hop && ./hop-run.sh -j capstone-local -e docker-local -r local -f /config/workspace/hop-project/workflows/wf_load_sales.hwf'
-    compose exec -T postgres psql -U labuser -d labdata -Atc 'SELECT COUNT(*) FROM stg.sales_orders;'
+      'cd /opt/hop && ./hop-run.sh -j capstone-local -e docker-local -r local -f /config/workspace/hop-project/workflows/wf_main_etl.hwf'
+    compose exec -T postgres psql -U labuser -d labdata -Atc 'SELECT COUNT(*) FROM curated.fact_food_supply_daily;'
     ;;
   seed)
     check_ready
@@ -105,6 +105,23 @@ case "$CMD" in
   seed-food)
     check_ready
     compose exec -T -u abc workbench python /config/workspace/python/load_food_to_mysql.py
+    ;;
+  bootstrap-db)
+    check_ready
+    compose exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata -f /docker-entrypoint-initdb.d/03-capstone-infra.sql
+    compose exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata -f /dev/stdin < sql/04-stg-dq-ops-ddl.sql
+    compose exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata -f /dev/stdin < sql/create_mart.sql
+    compose exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata -f /dev/stdin < sql/semantic_views.sql
+    ;;
+  run-etl)
+    check_ready
+    compose exec -T -u abc workbench bash -lc \
+      'cd /opt/hop && ./hop-run.sh -j capstone-local -e docker-local -r local -f /config/workspace/hop-project/workflows/wf_main_etl.hwf'
+    ;;
+  test)
+    check_ready
+    compose exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata -f /dev/stdin < sql/mart_tests.sql
+    compose exec -T postgres psql -v ON_ERROR_STOP=1 -U labuser -d labdata -f /dev/stdin < sql/test_rbac_and_acceptance.sql
     ;;
   backup)
     check_ready
@@ -142,7 +159,7 @@ Data Engineering Capstone Lab - Linux / Git Bash
   ./scripts/lab.sh up core
   ./scripts/lab.sh up orchestration|streaming|lakehouse|metadata|observability|bi|identity|objectstore
   ./scripts/lab.sh preflight
-  ./scripts/lab.sh hop-setup / hop-demo
+  ./scripts/lab.sh hop-setup / hop-demo / seed-food / bootstrap-db / run-etl / test
   ./scripts/lab.sh status / status metadata
   ./scripts/lab.sh stop streaming
   ./scripts/lab.sh backup / seed / reset-demo / shell / logs <service>

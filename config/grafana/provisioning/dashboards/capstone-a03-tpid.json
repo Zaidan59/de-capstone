@@ -157,7 +157,7 @@
         {
           "datasource": { "type": "postgres", "uid": "de-postgres" },
           "format": "table",
-          "rawSql": "SELECT layer_pair, source_table, target_table, rows_in, rows_accepted, rows_quarantined, rows_filtered, delta_rows, status, checked_at FROM semantic.v_dq_reconciliation_latest LIMIT 20;",
+          "rawSql": "SELECT run_id, layer_pair, source_table, target_table, rows_in, rows_accepted, rows_quarantined, rows_filtered, delta_rows, measure_delta, status, checked_at FROM semantic.v_dq_reconciliation_latest LIMIT 20;",
           "refId": "A"
         }
       ],

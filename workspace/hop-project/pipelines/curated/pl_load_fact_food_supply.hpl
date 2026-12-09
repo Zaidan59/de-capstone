@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>pl_load_fact_food_supply</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <description>Load curated.fact_food_supply_daily via TableInput -&gt; TableOutput (truncate &amp; reload)</description>
+    <extended_description/>
+    <pipeline_version/>
+    <pipeline_type>Normal</pipeline_type>
+    <parameters/>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <created_user>-</created_user>
+    <created_date>2026/12/09 14:20:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/12/09 14:20:00.000</modified_date>
+  </info>
+  <notepads/>
+  <order>
+    <hop>
+      <from>Compute Fact Food Supply Daily</from>
+      <to>Write curated.fact_food_supply_daily</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Compute Fact Food Supply Daily</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>lab-postgres</connection>
+    <execute_each_row>N</execute_each_row>
+    <limit>0</limit>
+    <sql>WITH jkt_prices AS (
+  SELECT price_date,
+         commodity_code,
+         MAX(CASE WHEN market_tier = 'tradisional' THEN price_rp END) AS jkt_trad,
+         MAX(CASE WHEN market_tier = 'modern' THEN price_rp END) AS jkt_mod
+  FROM stg.food_prices_daily
+  WHERE province_code = 'DKI_JAKARTA'
+  GROUP BY price_date, commodity_code
+),
+jkt_ma AS (
+  SELECT price_date,
+         commodity_code,
+         jkt_trad,
+         jkt_mod,
+         -- 14-observation-day trailing MA (markets close on weekends/holidays)
+         ROUND(AVG(jkt_trad) OVER (
+           PARTITION BY commodity_code
+           ORDER BY price_date
+           ROWS BETWEEN 13 PRECEDING AND CURRENT ROW
+         ), 2) AS jkt_ma14
+  FROM jkt_prices
+),
+active_dates AS (
+  SELECT DISTINCT d.date_sk, d.full_date, d.is_hbkn_major, d.is_pre_hbkn_7d
+  FROM curated.dim_date_hbkn d
+  WHERE EXISTS (SELECT 1 FROM jkt_ma jm WHERE jm.price_date = d.full_date)
+     OR EXISTS (SELECT 1 FROM stg.weather_daily w WHERE w.weather_date = d.full_date)
+),
+base AS (
+  SELECT d.date_sk,
+         c.commodity_sk,
+         rc.region_corridor_sk,
+         reg.regulation_sk,
+         m.macro_sk,
+         d.full_date,
+         jm.jkt_trad AS jkt_tradisional_price_rp,
+         jm.jkt_mod AS jkt_modern_price_rp,
+         jm.jkt_ma14 AS jkt_tradisional_ma14_rp,
+         CASE
+           WHEN jm.jkt_ma14 &gt; 0 AND jm.jkt_trad IS NOT NULL
+           THEN ROUND(((jm.jkt_trad - jm.jkt_ma14) / jm.jkt_ma14) * 100.0, 4)
+           ELSE NULL
+         END AS jkt_price_dev_ma14_pct,
+         CASE
+           WHEN rc.active_for_join = TRUE THEN prod.price_rp
+           ELSE NULL
+         END AS corridor_produsen_price_rp,
+         reg.batas_atas_rp AS het_batas_atas_rp,
+         CASE
+           WHEN jm.jkt_trad IS NOT NULL THEN ROUND(jm.jkt_trad - reg.batas_atas_rp, 2)
+           ELSE NULL
+         END AS het_compliance_gap_rp,
+         CASE
+           WHEN jm.jkt_trad IS NOT NULL THEN (jm.jkt_trad &gt; reg.batas_atas_rp)
+           ELSE NULL
+         END AS is_above_het,
+         CASE
+           WHEN rc.active_for_join = TRUE AND prod.price_rp &gt; 0 AND jm.jkt_trad IS NOT NULL
+           THEN ROUND(jm.jkt_trad / prod.price_rp, 4)
+           ELSE NULL
+         END AS supply_chain_margin_ratio,
+         ws.temp_max_c AS supplier_temp_max_c,
+         ws.rain_mm AS supplier_rain_mm,
+         ws.rain_7d_mm AS supplier_rain_7d_mm,
+         ws.wind_speed_max_kmh AS supplier_wind_max_kmh,
+         COALESCE(ws.is_extreme_weather, FALSE) AS supplier_is_extreme_weather,
+         wj.rain_mm AS jkt_rain_mm,
+         ROUND(
+           LEAST(1.0,
+             0.35 * LEAST(COALESCE(ws.rain_7d_mm, 0) / 150.0, 1.0)
+             + 0.25 * LEAST(COALESCE(ws.rain_mm, 0) / 50.0, 1.0)
+             + 0.15 * LEAST(COALESCE(ws.wind_speed_max_kmh, 0) / 45.0, 1.0)
+             + 0.15 * LEAST(GREATEST(COALESCE(m.biosolar_rp_per_liter, 5150) - 5150.0, 0.0) / 2500.0, 1.0)
+             + 0.10 * LEAST(GREATEST(COALESCE(m.usd_idr_rate, 14500) - 14500.0, 0.0) / 3500.0, 1.0)
+           )::numeric, 4
+         ) AS weather_logistics_risk_index,
+         d.is_hbkn_major,
+         d.is_pre_hbkn_7d
+  FROM active_dates d
+  CROSS JOIN curated.dim_region_corridor rc
+  JOIN curated.dim_commodity c ON c.commodity_code = rc.commodity_code
+  JOIN curated.dim_regulation_het reg
+    ON reg.commodity_code = c.commodity_code
+   AND d.full_date BETWEEN reg.valid_from AND reg.valid_to
+   AND (c.commodity_code &lt;&gt; 'beras' OR reg.varian_mutu = 'Medium')
+  JOIN curated.dim_macro_logistics m ON m.macro_sk = d.date_sk
+  LEFT JOIN jkt_ma jm ON jm.price_date = d.full_date AND jm.commodity_code = c.commodity_code
+  LEFT JOIN stg.food_prices_daily prod
+    ON rc.active_for_join = TRUE
+   AND prod.price_date = d.full_date
+   AND prod.commodity_code = c.commodity_code
+   AND prod.province_code = rc.province_code
+   AND prod.market_tier = 'produsen'
+  LEFT JOIN stg.weather_daily ws
+    ON rc.region_key IS NOT NULL
+   AND ws.weather_date = d.full_date
+   AND ws.region_key = rc.region_key
+  LEFT JOIN stg.weather_daily wj
+    ON wj.weather_date = d.full_date
+   AND wj.region_key = 'dki_jakarta'
+)
+SELECT date_sk,
+       commodity_sk,
+       region_corridor_sk,
+       regulation_sk,
+       macro_sk,
+       full_date,
+       jkt_tradisional_price_rp,
+       jkt_modern_price_rp,
+       jkt_tradisional_ma14_rp,
+       jkt_price_dev_ma14_pct,
+       corridor_produsen_price_rp,
+       het_batas_atas_rp,
+       het_compliance_gap_rp,
+       is_above_het,
+       supply_chain_margin_ratio,
+       supplier_temp_max_c,
+       supplier_rain_mm,
+       supplier_rain_7d_mm,
+       supplier_wind_max_kmh,
+       supplier_is_extreme_weather,
+       jkt_rain_mm,
+       weather_logistics_risk_index,
+       (
+         COALESCE(jkt_price_dev_ma14_pct, 0) &gt; 15.0
+         AND (supplier_is_extreme_weather OR is_hbkn_major OR is_pre_hbkn_7d OR COALESCE(is_above_het, FALSE))
+       ) AS early_intervention_alert_flag,
+       CASE
+         WHEN COALESCE(jkt_price_dev_ma14_pct, 0) &gt; 15.0
+              AND (supplier_is_extreme_weather OR is_hbkn_major OR is_pre_hbkn_7d OR COALESCE(is_above_het, FALSE))
+           THEN 'ALERT_HIGH'
+         WHEN COALESCE(jkt_price_dev_ma14_pct, 0) &gt; 15.0 OR COALESCE(is_above_het, FALSE)
+           THEN 'ALERT_WATCH'
+         ELSE 'NORMAL'
+       END AS alert_level,
+       now() AS loaded_at
+FROM base</sql>
+    <variables_active>N</variables_active>
+    <attributes/>
+    <GUI><xloc>144</xloc><yloc>112</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Write curated.fact_food_supply_daily</name>
+    <type>TableOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <commit>2000</commit>
+    <connection>lab-postgres</connection>
+    <fields>
+      <field><column_name>date_sk</column_name><stream_name>date_sk</stream_name></field>
+      <field><column_name>commodity_sk</column_name><stream_name>commodity_sk</stream_name></field>
+      <field><column_name>region_corridor_sk</column_name><stream_name>region_corridor_sk</stream_name></field>
+      <field><column_name>regulation_sk</column_name><stream_name>regulation_sk</stream_name></field>
+      <field><column_name>macro_sk</column_name><stream_name>macro_sk</stream_name></field>
+      <field><column_name>full_date</column_name><stream_name>full_date</stream_name></field>
+      <field><column_name>jkt_tradisional_price_rp</column_name><stream_name>jkt_tradisional_price_rp</stream_name></field>
+      <field><column_name>jkt_modern_price_rp</column_name><stream_name>jkt_modern_price_rp</stream_name></field>
+      <field><column_name>jkt_tradisional_ma14_rp</column_name><stream_name>jkt_tradisional_ma14_rp</stream_name></field>
+      <field><column_name>jkt_price_dev_ma14_pct</column_name><stream_name>jkt_price_dev_ma14_pct</stream_name></field>
+      <field><column_name>corridor_produsen_price_rp</column_name><stream_name>corridor_produsen_price_rp</stream_name></field>
+      <field><column_name>het_batas_atas_rp</column_name><stream_name>het_batas_atas_rp</stream_name></field>
+      <field><column_name>het_compliance_gap_rp</column_name><stream_name>het_compliance_gap_rp</stream_name></field>
+      <field><column_name>is_above_het</column_name><stream_name>is_above_het</stream_name></field>
+      <field><column_name>supply_chain_margin_ratio</column_name><stream_name>supply_chain_margin_ratio</stream_name></field>
+      <field><column_name>supplier_temp_max_c</column_name><stream_name>supplier_temp_max_c</stream_name></field>
+      <field><column_name>supplier_rain_mm</column_name><stream_name>supplier_rain_mm</stream_name></field>
+      <field><column_name>supplier_rain_7d_mm</column_name><stream_name>supplier_rain_7d_mm</stream_name></field>
+      <field><column_name>supplier_wind_max_kmh</column_name><stream_name>supplier_wind_max_kmh</stream_name></field>
+      <field><column_name>supplier_is_extreme_weather</column_name><stream_name>supplier_is_extreme_weather</stream_name></field>
+      <field><column_name>jkt_rain_mm</column_name><stream_name>jkt_rain_mm</stream_name></field>
+      <field><column_name>weather_logistics_risk_index</column_name><stream_name>weather_logistics_risk_index</stream_name></field>
+      <field><column_name>early_intervention_alert_flag</column_name><stream_name>early_intervention_alert_flag</stream_name></field>
+      <field><column_name>alert_level</column_name><stream_name>alert_level</stream_name></field>
+      <field><column_name>loaded_at</column_name><stream_name>loaded_at</stream_name></field>
+    </fields>
+    <ignore_errors>N</ignore_errors>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <return_keys>N</return_keys>
+    <specify_fields>Y</specify_fields>
+    <schema>curated</schema>
+    <table>fact_food_supply_daily</table>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_in_table>Y</tablename_in_table>
+    <truncate>Y</truncate>
+    <use_batch>Y</use_batch>
+    <attributes/>
+    <GUI><xloc>448</xloc><yloc>112</yloc></GUI>
+  </transform>
+  <transform_error_handling/>
+  <attributes/>
+</pipeline>

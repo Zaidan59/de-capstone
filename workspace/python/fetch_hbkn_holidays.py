@@ -6,10 +6,10 @@ from __future__ import annotations
 from pathlib import Path
 import re
 import sys
-import requests
 
 from open_source_common import (
     DEFAULT_TIMEOUT,
+    get_with_retry,
     resolve_data_dir,
     utc_now_iso,
     write_csv,
@@ -41,8 +41,7 @@ def fetch_holidays(data_dir: Path) -> None:
         "https://calendar.google.com/calendar/ical/"
         "id.indonesian%23holiday%40group.v.calendar.google.com/public/basic.ics"
     )
-    ics_resp = requests.get(ics_url, timeout=DEFAULT_TIMEOUT)
-    ics_resp.raise_for_status()
+    ics_resp = get_with_retry(ics_url, timeout=DEFAULT_TIMEOUT)
     for ev in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", ics_resp.text, re.S):
         dt_match = re.search(r"DTSTART;VALUE=DATE:(\d{8})", ev)
         sm_match = re.search(r"SUMMARY:([^\r\n]+)", ev)
@@ -71,8 +70,7 @@ def fetch_holidays(data_dir: Path) -> None:
 
     for year in range(2022, 2027):
         url = f"https://date.nager.at/api/v3/PublicHolidays/{year}/ID"
-        resp = requests.get(url, timeout=DEFAULT_TIMEOUT)
-        resp.raise_for_status()
+        resp = get_with_retry(url, timeout=DEFAULT_TIMEOUT)
         for item in resp.json():
             iso_date = item["date"]
             local_name = item.get("localName", "").strip()

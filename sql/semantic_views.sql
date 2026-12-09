@@ -92,8 +92,60 @@ JOIN curated.dim_commodity c ON c.commodity_sk = f.commodity_sk
 JOIN curated.dim_regulation_het r ON r.regulation_sk = f.regulation_sk
 GROUP BY f.full_date, d.is_hbkn_major, d.is_pre_hbkn_7d, d.holiday_names, c.commodity_code, c.commodity_name;
 
+-- Cross-source reference validation: DKI Komponen monthly reference vs PIHPS DKI Tradisional monthly avg
+CREATE OR REPLACE VIEW semantic.v_dki_reference_comparison AS
+WITH pihps_monthly AS (
+  SELECT to_char(price_date, 'YYYYMM') AS period_key,
+         commodity_code,
+         ROUND(AVG(price_rp), 2) AS pihps_dki_trad_avg_rp,
+         COUNT(*) AS pihps_obs_days
+  FROM stg.food_prices_daily
+  WHERE province_code = 'DKI_JAKARTA'
+    AND market_tier = 'tradisional'
+  GROUP BY to_char(price_date, 'YYYYMM'), commodity_code
+)
+SELECT d.period_key,
+       d.wilayah,
+       d.commodity_code,
+       d.raw_commodity,
+       d.price_rp AS dki_ref_price_rp,
+       p.pihps_dki_trad_avg_rp,
+       ROUND(d.price_rp - p.pihps_dki_trad_avg_rp, 2) AS diff_rp,
+       ROUND(((d.price_rp - p.pihps_dki_trad_avg_rp) / NULLIF(p.pihps_dki_trad_avg_rp, 0)) * 100.0, 2) AS diff_pct,
+       p.pihps_obs_days
+FROM stg.dki_reference_prices d
+LEFT JOIN pihps_monthly p
+  ON p.period_key = d.period_key
+ AND p.commodity_code = d.commodity_code
+WHERE d.period_type = 'MONTHLY';
+
 -- Governance & Ops summary views (for observability dashboards; restricted from tpid_analyst)
 CREATE OR REPLACE VIEW semantic.v_dq_reconciliation_latest AS
+SELECT
+  reconcile_id,
+  run_id,
+  layer_pair,
+  source_table,
+  target_table,
+  rows_in,
+  rows_accepted,
+  rows_quarantined,
+  rows_filtered,
+  delta_rows,
+  raw_measure_sum,
+  target_measure_sum,
+  measure_delta,
+  status,
+  checked_at
+FROM dq.reconciliation_log
+WHERE reconcile_id IN (
+  SELECT MAX(reconcile_id)
+  FROM dq.reconciliation_log
+  GROUP BY layer_pair, source_table
+)
+ORDER BY reconcile_id DESC;
+
+CREATE OR REPLACE VIEW semantic.v_dq_reconciliation_history AS
 SELECT
   reconcile_id,
   run_id,
@@ -132,9 +184,15 @@ SELECT
 FROM ops.run_manifest
 ORDER BY manifest_id DESC;
 
--- RBAC: tpid_analyst only gets SELECT on the 3 consumer KPI views (and curated star schema)
+-- RBAC: tpid_analyst only gets SELECT on consumer KPI & reference views (and curated star schema)
 GRANT SELECT ON semantic.v_kpi_margin_ratio,
                 semantic.v_kpi_weather_logistics_risk,
-                semantic.v_kpi_early_intervention_alert TO tpid_analyst;
-GRANT SELECT ON semantic.v_dq_reconciliation_latest, semantic.v_ops_run_slo TO etl_writer;
-REVOKE ALL ON semantic.v_dq_reconciliation_latest, semantic.v_ops_run_slo, semantic.v_data_quality FROM tpid_analyst;
+                semantic.v_kpi_early_intervention_alert,
+                semantic.v_dki_reference_comparison TO tpid_analyst, etl_writer;
+GRANT SELECT ON semantic.v_dq_reconciliation_latest,
+                semantic.v_dq_reconciliation_history,
+                semantic.v_ops_run_slo TO etl_writer;
+REVOKE ALL ON semantic.v_dq_reconciliation_latest,
+              semantic.v_dq_reconciliation_history,
+              semantic.v_ops_run_slo,
+              semantic.v_data_quality FROM tpid_analyst;

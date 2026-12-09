@@ -107,6 +107,7 @@ services:
       <<: *common-env
       AIRFLOW_HOME: /opt/airflow
       HOP_CONFIG_FOLDER: /opt/airflow/hop-config
+      HOP_AUDIT_FOLDER: /opt/airflow/hop-config/audit
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.session
@@ -115,6 +116,11 @@ services:
       LAB_DB_NAME: labdata
       LAB_DB_USER: labuser
       LAB_DB_PASSWORD: ${POSTGRES_PASSWORD:?Run init to generate .env}
+      LAB_MYSQL_HOST: mysql
+      LAB_MYSQL_PORT: "3306"
+      LAB_MYSQL_DB: labsource
+      LAB_MYSQL_USER: labmysql
+      LAB_MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:?Run init to generate .env}
       LAB_WORKSPACE: /opt/lab/workspace
     ports:
       - "127.0.0.1:${AIRFLOW_PORT:-8086}:8080"
@@ -122,8 +128,10 @@ services:
       - airflow_data:/opt/airflow
       - ./modules/airflow/dags:/opt/airflow/dags:ro
       - ./workspace:/opt/lab/workspace
+      - ./sql:/opt/lab/sql:ro
     depends_on:
       postgres: {condition: service_healthy}
+      mysql: {condition: service_healthy}
     networks: [labnet]
 
   kafka:

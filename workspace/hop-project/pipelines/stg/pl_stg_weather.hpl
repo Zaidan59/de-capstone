@@ -120,8 +120,8 @@ rolling AS (
   SELECT *,
          ROUND(SUM(COALESCE(rain_mm, 0)) OVER (
            PARTITION BY region_key
-           ORDER BY weather_date
-           ROWS BETWEEN 6 PRECEDING AND CURRENT ROW
+           ORDER BY weather_date::timestamp
+           RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW
          ), 2) AS rain_7d_mm
   FROM combined
 )

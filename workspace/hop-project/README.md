@@ -1,24 +1,34 @@
-# Apache Hop starter project
+# Apache Hop Project — GROUP A03 (`capstone-local`)
 
-This example does not require any files from earlier class assignments.
+Proyek Apache Hop `2.19.0` untuk pipeline hybrid live-batch **GROUP A03** (TPID DKI Jakarta). Seluruh **32 pipeline (`.hpl`)** bersifat *single-flow linear* (1 target per file) dan diorkestrasi berurutan melalui **1 Master Workflow + 5 Sub-Workflow (`.hwf`)**.
 
-1. Open Hop GUI (`hop-gui`) in the Workbench browser desktop.
-2. Register project `capstone-local`, using this directory as its home.
-3. Create an environment called `docker-local`.
-4. Create a relational database connection named **lab-postgres**:
-   - Type PostgreSQL, host `postgres`, port `5432`
-   - DB `labdata`, user `labuser`, password from `.env` (`POSTGRES_PASSWORD`)
-5. Store connection metadata in this project (and do not commit plaintext
-   passwords; use an environment variable or a secret management workflow).
-6. Open `pipelines/pl_load_sales.hpl` and review the Table Input / Table
-   Output mapping. This example **truncates** `stg.sales_orders` before loading;
-   use only on the synthetic, disposable local sample.
-7. Run `workflows/wf_load_sales.hwf` from the GUI, then verify 60 rows.
+## 1. Struktur Proyek & Koneksi
 
-If the metadata connection was not yet created, the sample pipeline will
-properly report a missing `lab-postgres` connection. The first-run exercise
-is to create this connection in Hop GUI.
+- **Project**: `capstone-local` | **Environment**: `docker-local` | **Run Config**: `local`
+- **Koneksi RDBMS**:
+  - `lab-postgres` — PostgreSQL 16 (`postgres:5432`, DB `labdata`, schema `raw`, `stg`, `dq`, `ops`, `curated`, `mart`, `semantic`)
+  - `lab-mysql` — MySQL 8.4 (`mysql:3306`, DB `labsource`, sumber PIHPS `src_tradisional_*` & `src_modern_*`)
+  - *(Semua kredensial dibaca otomatis dari environment variable Docker, tidak pernah hardcode password.)*
 
-For real capstone cases, replace the synthetic source and build incremental,
-validated, recoverable pipelines; do not query production Zabbix/OCS until
-read-only scope and data owner approval are documented.
+## 2. Arsitektur Workflow Modular
+
+- **Master Workflow**: `workflows/wf_main_etl.hwf` (`Start -> Ensure Raw & Ops -> Init Snapshot & Run -> 5 Sub-Workflows -> Log Run Manifest -> Success`, serta cabang `Log Workflow Failure -> Abort Workflow`)
+  1. `workflows/wf_00_ingest_live_weather.hwf` — Live REST API BMKG & Open-Meteo (`retry 3×`) + *Tier-1 Snapshot* (`ops.last_good_*`) + *Tier-2 Cold-Start CSV Fallback* (`SIMULATE_BMKG_FAIL`, `SIMULATE_OPENMETEO_FAIL`)
+  2. `workflows/wf_01_ingest_raw_batch.hwf` — 13 pipeline batch, referensi CSV, & MySQL secara berurutan (`pipelines/raw/`)
+  3. `workflows/wf_02_staging.hwf` — 5 pipeline staging & standarisasi secara berurutan (`pipelines/stg/`)
+  4. `workflows/wf_03_dq_and_reconcile.hwf` — karantina, audit `DQ-01..07`, & rekonsiliasi `raw->stg` (`pipelines/dq/`)
+  5. `workflows/wf_04_curated_mart.hwf` — 5 dimensi (`TableInput -> InsertUpdate`), 1 fakta (`TableInput -> TableOutput`), & rekonsiliasi `stg->curated` (`pipelines/curated/` + `pipelines/dq/`)
+
+## 3. Cara Menjalankan
+
+1. **Via Hop GUI (Workbench `https://localhost:3001/`)**: pastikan project `capstone-local` dan environment `docker-local` aktif, lalu buka dan jalankan `workflows/wf_main_etl.hwf`. *(Jangan jalankan `.hpl` satuan sebelum `wf_main_etl.hwf` pernah membuat tabel `raw.*` dan sebelum `seed-food` mengisi MySQL.)*
+2. **Via CLI**:
+   ```bash
+   bash scripts/lab.sh hop-setup
+   bash scripts/lab.sh seed-food
+   bash scripts/lab.sh bootstrap-db
+   bash scripts/lab.sh run-etl
+   ```
+3. **Via Apache Airflow (`orchestration` profile, `http://localhost:8086/`)**:
+   - Aktifkan dengan `bash scripts/lab.sh up orchestration`.
+   - DAG **`a03_food_supply_daily_etl`** terjadwal harian pukul `06:00 WIB` (`bootstrap_ddl >> run_hop_main_etl >> verify_mart_and_rbac`) dan memanggil `wf_main_etl.hwf` menggunakan `hop-run.sh`.
