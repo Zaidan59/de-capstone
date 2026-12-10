@@ -1,7 +1,10 @@
 # DOKUMENTASI GRAIN: DATA MART PEMANTAUAN VOLATILITAS PANGAN DAN ANOMALI IKLIM KORIDOR JAWA BARAT – DKI JAKARTA
 **Proyek Capstone Data Engineering — Group A03**  
-**Versi:** 1.1 (Updated & Verified with SRC-01..SRC-13 Complete Snapshot)  
-**Status Dokumen:** Terverifikasi Penuh terhadap `SNAPSHOT_MANIFEST.md` dan Seluruh Dataset Aktual (`SRC-01..SRC-13`)
+**Versi:** 1.1 (Conceptual Design Baseline — `PR #1` / `EV-09`, Verified with `SRC-01..SRC-13`)  
+**Status Dokumen:** Rancangan Konseptual Tahap Awal (*Galaxy Schema* 12 Tabel) — Dikonsolidasikan pada Implementasi Produksi sesuai `ADR-02`
+
+> [!IMPORTANT]
+> **Catatan Harmonisasi Arsitektur (`ADR-02`):** Dokumen `01` s.d. `04` merupakan artefak perancangan konseptual tahap awal (*Fact Constellation / Galaxy Schema* 12 tabel, tercatat pada bukti `EV-09`). Pada implementasi fisik final di PostgreSQL 16 ([create_mart.sql](../../sql/create_mart.sql)), model ini dikonsolidasikan menjadi **Star Schema 5 Dimensi + 1 Tabel Fakta (`curated.fact_food_supply_daily`)** + **7 Semantic Views** untuk mencegah *fan-out join*. Lihat spesifikasi dan visual ERD final pada **[05_final_implemented_star_schema.md](05_final_implemented_star_schema.md)** dan **[FinalERD_StarSchema_A03.png](FinalERD_StarSchema_A03.png)**.
 
 ---
 
