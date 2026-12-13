@@ -1,7 +1,10 @@
 # DESAIN JOIN, ANALISIS KARDINALITAS, DAN MITIGASI FAN-OUT / DOUBLE COUNTING
 **Proyek Capstone Data Engineering — Group A03**  
-**Versi:** 1.1 (Updated & Verified with SRC-01..SRC-13 Complete Snapshot)  
-**Status Dokumen:** Terverifikasi Penuh terhadap `SNAPSHOT_MANIFEST.md` & `ref_supply_corridor.csv` (PostgreSQL 16 Compatible)
+**Versi:** 1.1 (Conceptual Design Baseline — `PR #1` / `EV-09`, Verified with `SRC-01..SRC-13`)  
+**Status Dokumen:** Rancangan Konseptual Tahap Awal (*Galaxy Schema* 12 Tabel) — Dikonsolidasikan pada Implementasi Produksi sesuai `ADR-02`
+
+> [!IMPORTANT]
+> **Catatan Harmonisasi Arsitektur (`ADR-02`):** Dokumen ini merumuskan analisis risiko *fan-out* dan *double counting* pada tahap perancangan konseptual (`EV-09`). Seluruh prinsip mitigasi di dalamnya diterapkan secara penuh pada **Star Schema Final (5 Dimensi + 1 Fakta)** melalui atribut `active_for_join`, filter `varian_mutu = 'Medium'`, pivot BBM harian, serta agregasi bebas duplikasi pada `semantic.v_kpi_early_intervention_alert`. Lihat implementasi final pada **[05_final_implemented_star_schema.md](05_final_implemented_star_schema.md)**.
 
 ---
 

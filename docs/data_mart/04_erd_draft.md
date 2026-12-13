@@ -1,7 +1,10 @@
 # DRAFT ENTITY RELATIONSHIP DIAGRAM (ERD) & SKEMA DIMENSIONAL DATA MART
 **Proyek Capstone Data Engineering — Group A03**  
-**Versi:** 1.1 (Updated & Verified with SRC-01..SRC-13 Complete Snapshot)  
-**Status Dokumen:** Terverifikasi Penuh terhadap `SNAPSHOT_MANIFEST.md` & `ref_supply_corridor.csv` (PostgreSQL 16 DDL Ready)
+**Versi:** 1.1 (Conceptual Design Baseline — `PR #1` / `EV-09`, Verified with `SRC-01..SRC-13`)  
+**Status Dokumen:** Rancangan ERD Konseptual (*Galaxy Schema* 12 Tabel) — Dikonsolidasikan menjadi Star Schema Produksi sesuai `ADR-02`
+
+> [!IMPORTANT]
+> **Catatan Harmonisasi Arsitektur (`ADR-02`):** Diagram dan DDL pada dokumen ini adalah **Draft Konseptual (`DraftERD_Project03.drawio.png` — 12 tabel)** yang menjadi fondasi evaluasi desain tim (`EV-09`). Untuk **ERD Visual Final, pemetaan konsolidasi 12 → 6 tabel, dan DDL produksi aktual** yang dijalankan oleh Apache Hop & Airflow di PostgreSQL 16 ([create_mart.sql](../../sql/create_mart.sql)), buka **[05_final_implemented_star_schema.md](05_final_implemented_star_schema.md)** dan **[FinalERD_StarSchema_A03.png](FinalERD_StarSchema_A03.png)**.
 
 ---
 
